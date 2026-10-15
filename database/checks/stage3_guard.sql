@@ -35,13 +35,13 @@ INSERT INTO kriteria (jabatan_id, kode, nama, tipe, sumber, bobot, created_at, u
 VALUES (NULL, 'CX', 'Tanpa jabatan', 'benefit', 'manual', 0.1000, NOW(), NOW());
 
 SELECT 'T4 penilaian pertama -> HARUS BERHASIL' AS uji;
-INSERT INTO penilaian (periode_penilaian_id, karyawan_id, penilai_id, created_at, updated_at)
-VALUES (@per, @d, @p, NOW(), NOW());
+INSERT INTO penilaian (periode_penilaian_id, karyawan_id, penilai_id, jabatan_id, created_at, updated_at)
+VALUES (@per, @d, @p, @ja, NOW(), NOW());
 SET @pen = (SELECT id FROM penilaian WHERE periode_penilaian_id = @per AND karyawan_id = @d);
 
 SELECT 'T5 penilaian kedua untuk karyawan+periode yang sama -> HARUS DITOLAK (1062)' AS uji;
-INSERT INTO penilaian (periode_penilaian_id, karyawan_id, penilai_id, created_at, updated_at)
-VALUES (@per, @d, @p, NOW(), NOW());
+INSERT INTO penilaian (periode_penilaian_id, karyawan_id, penilai_id, jabatan_id, created_at, updated_at)
+VALUES (@per, @d, @p, @ja, NOW(), NOW());
 
 SELECT 'T6 detail penilaian pertama -> HARUS BERHASIL' AS uji;
 INSERT INTO detail_penilaian (penilaian_id, kriteria_id, nilai_mentah, created_at, updated_at)
