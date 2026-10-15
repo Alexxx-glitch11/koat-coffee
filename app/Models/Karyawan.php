@@ -29,6 +29,21 @@ class Karyawan extends Authenticatable
         ];
     }
 
+    /**
+     * Cek peran berdasarkan jabatan.kode (stabil), bukan jabatan.nama (label tampilan).
+     * Tanpa daftar kode, hasilnya selalu false: kelalaian berarti menolak, bukan mengizinkan.
+     */
+    public function punyaPeran(string ...$kode): bool
+    {
+        $jabatan = $this->jabatan;
+
+        if ($jabatan === null) {
+            return false;
+        }
+
+        return in_array($jabatan->kode, $kode, true);
+    }
+
     public function jabatan(): BelongsTo
     {
         return $this->belongsTo(Jabatan::class, 'jabatan_id');
