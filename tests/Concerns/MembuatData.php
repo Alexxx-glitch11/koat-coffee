@@ -2,8 +2,10 @@
 
 namespace Tests\Concerns;
 
+use App\Exceptions\AturanBisnisException;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
+use App\Models\Menu;
 
 trait MembuatData
 {
@@ -30,5 +32,31 @@ trait MembuatData
         ], $atribut))->save();
 
         return $karyawan;
+    }
+
+    protected function buatMenu(string $nama, int $harga, bool $tersedia = true): Menu
+    {
+        return Menu::create([
+            'nama' => $nama,
+            'kategori' => 'Kopi',
+            'harga' => $harga,
+            'tersedia' => $tersedia,
+        ]);
+    }
+
+    /**
+     * Memastikan aksi melempar AturanBisnisException dengan kode tertentu.
+     */
+    protected function harapkanAturanBisnis(string $kode, callable $aksi): void
+    {
+        try {
+            $aksi();
+        } catch (AturanBisnisException $e) {
+            $this->assertSame($kode, $e->kode, "Kode berbeda. Pesan: {$e->getMessage()}");
+
+            return;
+        }
+
+        $this->fail("Diharapkan AturanBisnisException [{$kode}], tetapi tidak ada yang dilempar.");
     }
 }

@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Exceptions;
+
+use RuntimeException;
+
+/**
+ * Pelanggaran aturan bisnis yang bisa diprediksi (bukan bug): peran salah, status tidak valid,
+ * PIN terkunci, dan sebagainya. Controller memetakannya ke respons 4xx; kesalahan lain tetap 500.
+ * Cocokkan lewat $kode, bukan lewat teks pesan.
+ */
+class AturanBisnisException extends RuntimeException
+{
+    public const PERAN_TIDAK_SESUAI = 'peran_tidak_sesuai';
+    public const KARYAWAN_TIDAK_AKTIF = 'karyawan_tidak_aktif';
+    public const STATUS_TIDAK_VALID = 'status_tidak_valid';
+    public const ALASAN_WAJIB = 'alasan_wajib';
+
+    public const PESANAN_KOSONG = 'pesanan_kosong';
+    public const JUMLAH_TIDAK_VALID = 'jumlah_tidak_valid';
+    public const MENU_TIDAK_DITEMUKAN = 'menu_tidak_ditemukan';
+    public const MENU_TIDAK_TERSEDIA = 'menu_tidak_tersedia';
+    public const NOMOR_MEJA_TIDAK_VALID = 'nomor_meja_tidak_valid';
+
+    public const PIN_TIDAK_VALID = 'pin_tidak_valid';
+    public const PIN_BELUM_DIATUR = 'pin_belum_diatur';
+    public const PIN_TERKUNCI = 'pin_terkunci';
+
+    public function __construct(
+        public readonly string $kode,
+        string $pesan,
+        public readonly array $konteks = [],
+    ) {
+        parent::__construct($pesan);
+    }
+}
