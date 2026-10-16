@@ -25,6 +25,13 @@ class AturanBisnisException extends RuntimeException
     public const PIN_TIDAK_VALID = 'pin_tidak_valid';
     public const PIN_BELUM_DIATUR = 'pin_belum_diatur';
     public const PIN_TERKUNCI = 'pin_terkunci';
+    public const PIN_SALAH = 'pin_salah';
+
+    public const BELUM_ABSEN_MASUK = 'belum_absen_masuk';
+    public const SUDAH_ADA_PEKERJAAN_AKTIF = 'sudah_ada_pekerjaan_aktif';
+    public const ANTREAN_KOSONG = 'antrean_kosong';
+    public const BUKAN_PEMILIK_PENGERJAAN = 'bukan_pemilik_pengerjaan';
+    public const PESANAN_SUDAH_DIAMBIL = 'pesanan_sudah_diambil';
 
     public function __construct(
         public readonly string $kode,

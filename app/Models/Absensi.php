@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -33,6 +34,18 @@ class Absensi extends Model
             'keterlambatan_menit' => 'integer',
             'pulang_awal' => 'boolean',
         ];
+    }
+
+    /**
+     * Absensi yang masih terbuka: belum absen pulang dan masuknya belum terlalu lama.
+     * Sengaja bukan "hari kalender ini": shift yang melewati tengah malam tetap dianggap hadir.
+     * Batas jam melindungi dari lupa absen pulang kemarin yang membuat karyawan "hadir" selamanya.
+     */
+    public function scopeTerbuka(Builder $query): Builder
+    {
+        $batas = now()->subHours((int) config('koat.antrean.maks_jam_sejak_masuk'));
+
+        return $query->whereNull('waktu_pulang')->where('waktu_masuk', '>=', $batas);
     }
 
     public function jadwalKerja(): BelongsTo
