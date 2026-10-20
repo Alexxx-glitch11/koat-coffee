@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Pesanan extends Model
 {
     // menunggu_konfirmasi -> antre -> diproses -> selesai; void dari status mana pun sebelum selesai.
+    // Remake: selesai -> antre (hanya lewat RemakeService).
     public const STATUS_MENUNGGU_KONFIRMASI = 'menunggu_konfirmasi';
     public const STATUS_ANTRE = 'antre';
     public const STATUS_DIPROSES = 'diproses';
@@ -22,7 +23,7 @@ class Pesanan extends Model
 
     protected $table = 'pesanan';
 
-    // status, dikonfirmasi_*, void_*: hanya lewat service alur pesanan (forceFill di dalam transaksi).
+    // status, dikonfirmasi_*, void_*, remake_*: hanya lewat service alur pesanan (forceFill di dalam transaksi).
     protected $fillable = ['kode', 'kasir_id', 'sumber', 'kode_eksternal', 'nomor_meja', 'total'];
 
     protected function casts(): array
@@ -32,6 +33,7 @@ class Pesanan extends Model
             'total' => 'decimal:2',
             'dikonfirmasi_at' => 'datetime',
             'void_at' => 'datetime',
+            'remake_at' => 'datetime',
         ];
     }
 
@@ -48,6 +50,11 @@ class Pesanan extends Model
     public function voidOleh(): BelongsTo
     {
         return $this->belongsTo(Karyawan::class, 'void_oleh')->withTrashed();
+    }
+
+    public function remakeOleh(): BelongsTo
+    {
+        return $this->belongsTo(Karyawan::class, 'remake_oleh')->withTrashed();
     }
 
     public function detail(): HasMany

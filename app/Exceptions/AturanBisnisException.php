@@ -33,6 +33,8 @@ class AturanBisnisException extends RuntimeException
     public const BUKAN_PEMILIK_PENGERJAAN = 'bukan_pemilik_pengerjaan';
     public const PESANAN_SUDAH_DIAMBIL = 'pesanan_sudah_diambil';
 
+    public const REMAKE_LEWAT_BATAS = 'remake_lewat_batas';
+
     public function __construct(
         public readonly string $kode,
         string $pesan,

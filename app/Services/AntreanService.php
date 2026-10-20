@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  * -> baris pengerjaan. Pemanggil harus memberikan model Karyawan yang baru dimuat dari database
  * pada permintaan yang sama; service tidak mengandalkan sesi login, karena sesi di layar bersama
  * adalah akun layar, bukan barista yang bertindak.
+ *
+ * Pesanan yang kembali ke antrean setelah pernah selesai adalah REMAKE (lihat RemakeService):
+ * pengerjaan barunya menunjuk ke pengerjaan terakhir yang selesai (remake_dari_id) dan mewarisi alasannya.
  */
 class AntreanService
 {
@@ -221,12 +224,17 @@ class AntreanService
             throw new AturanBisnisException(AturanBisnisException::ANTREAN_KOSONG, 'Tidak ada pesanan dalam antrean.');
         }
 
+        // Bila pesanan ini pernah selesai, ia kembali ke antrean sebagai remake.
+        $asalRemake = $this->pengerjaanAsalRemake($pesanan);
+
         $pengerjaan = new PengerjaanPesanan();
         $pengerjaan->forceFill([
             'pesanan_id' => $pesanan->id,
             'barista_id' => $b->id,
             'waktu_mulai' => now(),
             'status' => PengerjaanPesanan::STATUS_DIKERJAKAN,
+            'remake_dari_id' => $asalRemake?->id,
+            'alasan_remake' => $asalRemake !== null ? $pesanan->remake_alasan : null,
         ])->save();
 
         $pesanan->forceFill(['status' => Pesanan::STATUS_DIPROSES])->save();
@@ -239,11 +247,26 @@ class AntreanService
                 'pesanan_id' => $pesanan->id,
                 'pesanan_kode' => $pesanan->kode,
                 'waktu_mulai' => $pengerjaan->waktu_mulai->toDateTimeString(),
+                'remake_dari_id' => $asalRemake?->id,
             ],
             $b->id
         );
 
         return $pengerjaan->refresh();
+    }
+
+    /**
+     * Pesanan yang kembali ke antrean setelah pernah selesai adalah remake. Pengerjaan asalnya
+     * adalah yang terakhir selesai (untuk remake kedua, itu pengerjaan remake pertama).
+     */
+    private function pengerjaanAsalRemake(Pesanan $pesanan): ?PengerjaanPesanan
+    {
+        return PengerjaanPesanan::query()
+            ->where('pesanan_id', $pesanan->id)
+            ->where('status', PengerjaanPesanan::STATUS_SELESAI)
+            ->orderByDesc('waktu_selesai')
+            ->orderByDesc('id')
+            ->first();
     }
 
     private function wajibBolehKlaim(Karyawan $barista): void

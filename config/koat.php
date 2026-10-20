@@ -18,4 +18,9 @@ return [
         'maks_jam_sejak_masuk' => (int) env('KOAT_MAKS_JAM_SEJAK_MASUK', 16),
     ],
 
+    'remake' => [
+        // Remake boleh dicatat paling lama sekian menit setelah pengerjaan terakhir pesanan selesai.
+        'batas_menit' => (int) env('KOAT_REMAKE_BATAS_MENIT', 60),
+    ],
+
 ];
