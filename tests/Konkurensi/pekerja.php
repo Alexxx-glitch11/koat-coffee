@@ -8,6 +8,7 @@
  *   klaim : a = id barista
  *   lepas : a = id barista pemilik, b = id pengerjaan
  *   remake: a = id pelaku (kasir/manajer), b = id pesanan
+ *   pulang: a = id karyawan yang absen pulang
  */
 
 require_once __DIR__.'/boot.php';
@@ -16,9 +17,13 @@ use App\Exceptions\AturanBisnisException;
 use App\Models\Karyawan;
 use App\Models\PengerjaanPesanan;
 use App\Models\Pesanan;
+use App\Services\AbsensiService;
 use App\Services\AntreanService;
 use App\Services\RemakeService;
 use Illuminate\Database\QueryException;
+
+// Uji tidak boleh bergantung pada .env: pembatasan IP absen dimatikan.
+config(['koat.absensi.ip_diizinkan' => []]);
 
 [, $jenis, $a, $b, $titikStart] = $argv;
 
@@ -50,6 +55,11 @@ try {
             $pelaku = Karyawan::with('jabatan')->findOrFail((int) $a);
             $pesanan = Pesanan::findOrFail((int) $b);
             app(RemakeService::class)->catat($pesanan, $pelaku, 'Uji konkurensi: remake');
+            break;
+
+        case 'pulang':
+            $karyawan = Karyawan::with('jabatan')->findOrFail((int) $a);
+            app(AbsensiService::class)->pulang($karyawan, null);
             break;
 
         default:

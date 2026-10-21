@@ -3,7 +3,8 @@
 /**
  * Pembuktian konkurensi dengan proses PHP paralel sungguhan terhadap service asli.
  *
- * Jalankan:  php tests/Konkurensi/jalankan.php [jumlah_putaran]   (bawaan 10)
+ * Jalankan:  php tests/Konkurensi/jalankan.php [jumlah_putaran] [awalan_skenario]
+ *            putaran bawaan 10; awalan_skenario mis. K6 menjalankan hanya skenario itu.
  *
  * Sengaja di luar tests/Feature: PHPUnit membungkus tiap uji dalam transaksi, sehingga proses lain
  * tidak bisa melihat datanya. Di sini data benar-benar di-commit ke database uji (_test).
@@ -221,8 +222,18 @@ function periksaInvarian(array $tally): array
         $masalah[] = "pesanan berstatus diproses = {$diproses}, pengerjaan aktif = {$aktif} (harus sama)";
     }
 
+    // Pekerjaan aktif hanya boleh dimiliki karyawan yang absensinya masih terbuka (belum pulang).
+    $kerjaTanpaAbsensi = DB::table('pengerjaan_pesanan as p')
+        ->where('p.status', 'dikerjakan')
+        ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('absensi as a')
+            ->whereColumn('a.karyawan_id', 'p.barista_id')->whereNull('a.waktu_pulang'))
+        ->count();
+    if ($kerjaTanpaAbsensi > 0) {
+        $masalah[] = "{$kerjaTanpaAbsensi} pengerjaan aktif milik karyawan yang sudah absen pulang";
+    }
+
     // Audit ditulis di dalam transaksi yang sama: jumlahnya harus persis sama dengan operasi yang sukses.
-    foreach (['klaim' => 'antrean.klaim', 'lepas' => 'antrean.lepas', 'remake' => 'pesanan.remake'] as $jenis => $aksi) {
+    foreach (['klaim' => 'antrean.klaim', 'lepas' => 'antrean.lepas', 'remake' => 'pesanan.remake', 'pulang' => 'absensi.pulang'] as $jenis => $aksi) {
         $sukses = $tally["{$jenis}:sukses"] ?? 0;
         $audit = DB::table('audit_log')->where('aksi', $aksi)->count();
 
@@ -309,11 +320,29 @@ $skenario = [
             'klaim:aturan:antrean_kosong' => [0, 2],
         ]];
     },
+
+    'K6  klaim vs pulang, karyawan yang sama' => function (): array {
+        $barista = baristaHadir('Barista Pulang');
+        pesananUji('K6-1', Pesanan::STATUS_ANTRE, 100);
+
+        $kerja = [];
+        for ($i = 0; $i < 3; $i++) {
+            $kerja[] = ['klaim', $barista->id, 0];
+            $kerja[] = ['pulang', $barista->id, 0];
+        }
+
+        // Pemegang kunci karyawan pertama selalu berhasil; sisanya mengikuti keadaan yang ia tinggalkan.
+        return ['kerja' => $kerja, 'harap' => [
+            ['klaim:sukses' => 1, 'klaim:aturan:sudah_ada_pekerjaan_aktif' => 2, 'pulang:aturan:pekerjaan_masih_aktif' => 3],
+            ['pulang:sukses' => 1, 'pulang:aturan:sudah_absen_pulang' => 2, 'klaim:aturan:belum_absen_masuk' => 3],
+        ]];
+    },
 ];
 
 // ---------------------------------------------------------------- jalankan
 
 $putaran = max(1, (int) ($argv[1] ?? 10));
+$saring = $argv[2] ?? null;
 
 echo 'Database uji : '.DB::connection()->getDatabaseName()."\n";
 echo "Putaran      : {$putaran} per skenario\n";
@@ -327,6 +356,10 @@ if (Artisan::call('migrate:fresh', ['--force' => true]) !== 0) {
 $semuaLulus = true;
 
 foreach ($skenario as $nama => $siapkan) {
+    if ($saring !== null && ! str_starts_with($nama, $saring)) {
+        continue;
+    }
+
     $total = [];
     $semuaMasalah = [];
     $telat = 0;
@@ -338,7 +371,19 @@ foreach ($skenario as $nama => $siapkan) {
         $hasil = jalankanParalel($kerja);
         $telat += count(array_filter($hasil, fn ($h) => ! empty($h['telat_siap'])));
 
-        [$tally, $masalah] = periksaHasil($hasil, $harap);
+        // $harap berupa satu peta, atau daftar peta bila ada beberapa kemungkinan yang sah.
+        $terbaik = null;
+        foreach (array_is_list($harap) ? $harap : [$harap] as $kemungkinan) {
+            [$tallyCoba, $masalahCoba] = periksaHasil($hasil, $kemungkinan);
+
+            if ($terbaik === null || count($masalahCoba) < count($terbaik[1])) {
+                $terbaik = [$tallyCoba, $masalahCoba];
+            }
+            if ($masalahCoba === []) {
+                break;
+            }
+        }
+        [$tally, $masalah] = $terbaik;
         $masalah = array_merge($masalah, periksaInvarian($tally));
 
         foreach ($tally as $kunci => $n) {
