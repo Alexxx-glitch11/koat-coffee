@@ -35,6 +35,14 @@ class AturanBisnisException extends RuntimeException
 
     public const REMAKE_LEWAT_BATAS = 'remake_lewat_batas';
 
+    public const TIDAK_ADA_JADWAL = 'tidak_ada_jadwal';
+    public const DI_LUAR_JENDELA_ABSEN = 'di_luar_jendela_absen';
+    public const SUDAH_ABSEN_MASUK = 'sudah_absen_masuk';
+    public const SUDAH_ABSEN_PULANG = 'sudah_absen_pulang';
+    public const PEKERJAAN_MASIH_AKTIF = 'pekerjaan_masih_aktif';
+    public const JARINGAN_TIDAK_DIIZINKAN = 'jaringan_tidak_diizinkan';
+    public const WAKTU_TIDAK_VALID = 'waktu_tidak_valid';
+
     public function __construct(
         public readonly string $kode,
         string $pesan,

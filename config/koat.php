@@ -23,4 +23,22 @@ return [
         'batas_menit' => (int) env('KOAT_REMAKE_BATAS_MENIT', 60),
     ],
 
+    'absensi' => [
+        // Absen masuk dibuka sekian menit sebelum jam mulai shift dan ditutup saat shift berakhir.
+        // Angka awal adalah asumsi, belum dibicarakan dengan kafe.
+        'jendela_masuk_sebelum_menit' => (int) env('KOAT_ABSEN_JENDELA_SEBELUM_MENIT', 30),
+
+        // Pulang lebih awal dari jam selesai shift dihitung pulang awal bila selisihnya melebihi ini.
+        'pulang_awal_toleransi_menit' => (int) env('KOAT_ABSEN_PULANG_AWAL_TOLERANSI_MENIT', 0),
+
+        // Tombol absen hanya berlaku dari jaringan kafe. Daftar IP atau CIDR dipisah koma,
+        // misalnya "192.168.1.0/24". KOSONG = tidak dibatasi (aman untuk pengembangan, SET di produksi).
+        // Server lokal di kafe melihat IP LAN klien, jadi pembatasan ini andal; di hosting publik
+        // yang terlihat hanya IP publik kafe, dan itu tidak stabil bila ISP memakai CGNAT.
+        'ip_diizinkan' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('KOAT_ABSEN_IP_DIIZINKAN', ''))
+        ))),
+    ],
+
 ];
