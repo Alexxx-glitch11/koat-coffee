@@ -268,7 +268,7 @@ class AbsensiService
      * @return array{0: Carbon, 1: Carbon} [mulai, selesai] dalam zona aplikasi; selesai jatuh di hari
      *                                     berikutnya bila jam selesai tidak lebih besar dari jam mulai.
      */
-    private function jendelaShift(JadwalKerja $jadwal): array
+    public function jendelaShift(JadwalKerja $jadwal): array
     {
         $tanggal = $jadwal->tanggal->toDateString();
         $mulai = Carbon::parse($tanggal.' '.$jadwal->shift->jam_mulai);
