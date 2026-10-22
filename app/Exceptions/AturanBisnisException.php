@@ -43,6 +43,11 @@ class AturanBisnisException extends RuntimeException
     public const JARINGAN_TIDAK_DIIZINKAN = 'jaringan_tidak_diizinkan';
     public const WAKTU_TIDAK_VALID = 'waktu_tidak_valid';
 
+    public const JADWAL_SUDAH_ADA = 'jadwal_sudah_ada';
+    public const JADWAL_TIDAK_BISA_DIUBAH = 'jadwal_tidak_bisa_diubah';
+    public const TANGGAL_TIDAK_VALID = 'tanggal_tidak_valid';
+    public const KATEGORI_TIDAK_VALID = 'kategori_tidak_valid';
+
     public function __construct(
         public readonly string $kode,
         string $pesan,
