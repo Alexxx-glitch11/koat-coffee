@@ -38,6 +38,12 @@ while (microtime(true) < (float) $titikStart) {
     // Menunggu: semua proses dilepas pada saat yang sama.
 }
 
+if ($jenis === 'pulang') {
+    // Klaim melewati verifikasi PIN dulu sebelum sampai ke kunci, jadi tanpa jeda "pulang" hampir selalu
+    // lebih dulu. Jeda acak 0-80 ms membuat kedua urutan (klaim dulu / pulang dulu) benar-benar terjadi.
+    usleep(random_int(0, 80000));
+}
+
 try {
     switch ($jenis) {
         case 'klaim':
