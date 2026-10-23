@@ -41,4 +41,12 @@ return [
         ))),
     ],
 
+    'izin' => [
+        // Izin pulang awal boleh diajukan paling lama sekian hari setelah tanggal jadwal (retroaktif).
+        'maks_retroaktif_hari' => (int) env('KOAT_IZIN_MAKS_RETROAKTIF_HARI', 2),
+
+        // Izin pulang awal disetujui sekian kali atau lebih dalam sebulan: ditandai untuk ditinjau manajer.
+        'batas_sering_per_bulan' => (int) env('KOAT_IZIN_BATAS_SERING_PER_BULAN', 3),
+    ],
+
 ];

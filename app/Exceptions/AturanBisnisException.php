@@ -48,6 +48,14 @@ class AturanBisnisException extends RuntimeException
     public const TANGGAL_TIDAK_VALID = 'tanggal_tidak_valid';
     public const KATEGORI_TIDAK_VALID = 'kategori_tidak_valid';
 
+    public const BUKAN_PEMILIK_JADWAL = 'bukan_pemilik_jadwal';
+    public const IZIN_TIDAK_BISA_DIAJUKAN = 'izin_tidak_bisa_diajukan';
+    public const IZIN_SUDAH_ADA = 'izin_sudah_ada';
+    public const IZIN_SUDAH_DIPROSES = 'izin_sudah_diproses';
+    public const PERSETUJUAN_DIRI_SENDIRI = 'persetujuan_diri_sendiri';
+    public const BATAS_RETROAKTIF_LEWAT = 'batas_retroaktif_lewat';
+    public const KETERANGAN_TERLALU_PANJANG = 'keterangan_terlalu_panjang';
+
     public function __construct(
         public readonly string $kode,
         string $pesan,
