@@ -49,4 +49,20 @@ return [
         'batas_sering_per_bulan' => (int) env('KOAT_IZIN_BATAS_SERING_PER_BULAN', 3),
     ],
 
+    'penilaian' => [
+        // Syarat data minimum agar nilai otomatis dihitung; di bawahnya nilainya NULL ("data tidak cukup"), bukan 0.
+        // min_shift berlaku untuk kehadiran (hari hadir + alpa) dan tepat waktu (hari hadir); min_item untuk durasi,
+        // remake (item yang dikerjakan), dan void (pesanan yang dibuat kasir).
+        'min_shift' => (int) env('KOAT_PENILAIAN_MIN_SHIFT', 8),
+        'min_item' => (int) env('KOAT_PENILAIAN_MIN_ITEM', 30),
+
+        // Pengerjaan yang ditandai outlier tidak ikut rata-rata durasi. Datanya tetap tersimpan dan jumlahnya
+        // selalu ditampilkan di keterangan nilai, supaya tidak ada yang hilang diam-diam.
+        'kecualikan_outlier' => (bool) env('KOAT_PENILAIAN_KECUALIKAN_OUTLIER', true),
+
+        // Kredit kehadiran untuk satu hari hadir yang diakhiri pulang awal tanpa izin yang disetujui
+        // (hari hadir normal bernilai 1). Disepakati 0,5.
+        'kredit_pulang_awal_tanpa_izin' => (float) env('KOAT_PENILAIAN_KREDIT_PULANG_AWAL', 0.5),
+    ],
+
 ];
