@@ -165,18 +165,7 @@ class JadwalService
     {
         $this->wajibAdmin($pelaku);
 
-        $kategoriValid = [
-            IzinPulangAwal::ALASAN_SAKIT,
-            IzinPulangAwal::ALASAN_KELUARGA,
-            IzinPulangAwal::ALASAN_LAINNYA,
-        ];
-
-        if (! in_array($kategori, $kategoriValid, true)) {
-            throw new AturanBisnisException(
-                AturanBisnisException::KATEGORI_TIDAK_VALID,
-                'Kategori izin harus salah satu dari: '.implode(', ', $kategoriValid).'.'
-            );
-        }
+        $this->wajibKategoriIzinValid($kategori);
 
         return DB::transaction(function () use ($pelaku, $jadwal, $kategori): JadwalKerja {
             $terkunci = $this->kunciJadwal($jadwal);
@@ -191,6 +180,65 @@ class JadwalService
                 [
                     'status' => JadwalKerja::STATUS_IZIN,
                     'kategori_alasan' => $kategori,
+                    'karyawan_id' => $terkunci->karyawan_id,
+                    'tanggal' => $terkunci->tanggal->toDateString(),
+                ],
+                $pelaku->id
+            );
+
+            return $terkunci;
+        });
+    }
+
+    /**
+     * Admin mengoreksi jadwal yang terlanjur ditandai alpa menjadi izin, misalnya karena sakit mendadak
+     * yang baru dilaporkan kemudian. Hanya untuk jadwal berstatus alpa tanpa absensi, dan hanya dalam
+     * batas koat.izin.maks_retroaktif_hari hari setelah tanggal jadwal, supaya riwayat lama tidak bisa
+     * diubah seenaknya. Alasan wajib dan masuk audit bersama kategori; riwayat alpa-nya tetap ada di
+     * audit log (aksi jadwal.alpa tidak dihapus).
+     */
+    public function koreksiAlpaMenjadiIzin(Karyawan $pelaku, JadwalKerja $jadwal, string $kategori, string $alasan): JadwalKerja
+    {
+        $this->wajibAdmin($pelaku);
+        $this->wajibKategoriIzinValid($kategori);
+        $alasan = $this->alasanValid($alasan);
+
+        return DB::transaction(function () use ($pelaku, $jadwal, $kategori, $alasan): JadwalKerja {
+            $terkunci = $this->kunciJadwal($jadwal);
+
+            if ($terkunci->status !== JadwalKerja::STATUS_ALPA) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::JADWAL_TIDAK_BISA_DIUBAH,
+                    "Hanya jadwal berstatus alpa yang bisa dikoreksi menjadi izin; jadwal ini berstatus [{$terkunci->status}]."
+                );
+            }
+
+            if (Absensi::query()->where('jadwal_kerja_id', $terkunci->id)->exists()) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::JADWAL_TIDAK_BISA_DIUBAH,
+                    'Jadwal ini punya absensi, tidak bisa dikoreksi menjadi izin.'
+                );
+            }
+
+            $batasTanggal = now()->subDays(max(0, (int) config('koat.izin.maks_retroaktif_hari')))->toDateString();
+
+            if ($terkunci->tanggal->toDateString() < $batasTanggal) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::BATAS_RETROAKTIF_LEWAT,
+                    'Koreksi alpa menjadi izin sudah melewati batas hari yang diizinkan.'
+                );
+            }
+
+            $terkunci->forceFill(['status' => JadwalKerja::STATUS_IZIN])->save();
+
+            AuditService::catat(
+                'jadwal.alpa_dikoreksi',
+                $terkunci,
+                ['status' => JadwalKerja::STATUS_ALPA],
+                [
+                    'status' => JadwalKerja::STATUS_IZIN,
+                    'kategori_alasan' => $kategori,
+                    'alasan' => $alasan,
                     'karyawan_id' => $terkunci->karyawan_id,
                     'tanggal' => $terkunci->tanggal->toDateString(),
                 ],
@@ -243,6 +291,22 @@ class JadwalService
 
         if (! $pelaku->punyaPeran(Jabatan::KODE_ADMIN)) {
             throw new AturanBisnisException(AturanBisnisException::PERAN_TIDAK_SESUAI, 'Hanya admin yang boleh mengelola jadwal.');
+        }
+    }
+
+    private function wajibKategoriIzinValid(string $kategori): void
+    {
+        $valid = [
+            IzinPulangAwal::ALASAN_SAKIT,
+            IzinPulangAwal::ALASAN_KELUARGA,
+            IzinPulangAwal::ALASAN_LAINNYA,
+        ];
+
+        if (! in_array($kategori, $valid, true)) {
+            throw new AturanBisnisException(
+                AturanBisnisException::KATEGORI_TIDAK_VALID,
+                'Kategori izin harus salah satu dari: '.implode(', ', $valid).'.'
+            );
         }
     }
 
