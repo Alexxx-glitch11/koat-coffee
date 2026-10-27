@@ -16,6 +16,9 @@ return [
 
         // Absensi terbuka yang lebih tua dari ini tidak dianggap hadir (kemungkinan lupa absen pulang).
         'maks_jam_sejak_masuk' => (int) env('KOAT_MAKS_JAM_SEJAK_MASUK', 16),
+
+        // ASUMSI: interval penyegaran berkala sederhana (polling) untuk layar antrean bar dalam detik.
+        'polling_detik' => (int) env('KOAT_ANTREAN_POLLING_DETIK', 10),
     ],
 
     'remake' => [
