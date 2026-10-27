@@ -41,6 +41,11 @@ return [
         ))),
     ],
 
+    'shift' => [
+        // ASUMSI (D3): toleransi terlambat bawaan untuk shift baru dari seeder, belum dikonfirmasi kafe.
+        'toleransi_terlambat_menit' => (int) env('KOAT_SHIFT_TOLERANSI_TERLAMBAT_MENIT', 15),
+    ],
+
     'izin' => [
         // Izin pulang awal boleh diajukan paling lama sekian hari setelah tanggal jadwal (retroaktif).
         'maks_retroaktif_hari' => (int) env('KOAT_IZIN_MAKS_RETROAKTIF_HARI', 2),

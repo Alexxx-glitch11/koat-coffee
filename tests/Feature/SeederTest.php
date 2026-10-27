@@ -93,8 +93,9 @@ class SeederTest extends TestCase
         $this->seed(ReferensiSeeder::class);
         $this->seed(DemoSeeder::class);
 
-        $this->assertSame(5, Karyawan::count());
-        $this->assertSame(3, Shift::count());
+        // Datanya memang berubah (T0): demo kini 1 admin, 1 manajer, 1 kasir, 5 barista; shift nyata hanya 2.
+        $this->assertSame(8, Karyawan::count());
+        $this->assertSame(2, Shift::count());
         $this->assertSame(13, Menu::count());
 
         $barista = Karyawan::where('email', 'barista1@koat.test')->firstOrFail();
@@ -140,6 +141,45 @@ class SeederTest extends TestCase
 
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(5, Karyawan::count());
+        $this->assertSame(8, Karyawan::count());
+    }
+
+    public function test_referensi_membuat_shift_nyata_pagi_dan_siang(): void
+    {
+        $this->seed(ReferensiSeeder::class);
+
+        $this->assertEqualsCanonicalizing(['Pagi', 'Siang'], Shift::pluck('nama')->all());
+
+        $pagi = Shift::where('nama', 'Pagi')->firstOrFail();
+        $siang = Shift::where('nama', 'Siang')->firstOrFail();
+
+        $this->assertSame('08:00:00', $pagi->jam_mulai);
+        $this->assertSame('16:00:00', $pagi->jam_selesai);
+        $this->assertSame('16:00:00', $siang->jam_mulai);
+        $this->assertSame('00:00:00', $siang->jam_selesai);
+        $this->assertSame(15, (int) $pagi->toleransi_terlambat_menit);
+        $this->assertSame(15, (int) $siang->toleransi_terlambat_menit);
+    }
+
+    public function test_seeder_shift_idempoten_dan_tidak_menimpa_perubahan_admin(): void
+    {
+        $this->seed(ReferensiSeeder::class);
+        Shift::where('nama', 'Pagi')->update(['toleransi_terlambat_menit' => 5]);
+
+        $this->seed(ReferensiSeeder::class);
+
+        $this->assertSame(2, Shift::count());
+        $this->assertSame(5, (int) Shift::where('nama', 'Pagi')->firstOrFail()->toleransi_terlambat_menit);
+    }
+
+    public function test_demo_membuat_komposisi_staf_kafe(): void
+    {
+        $this->seed(ReferensiSeeder::class);
+        $this->seed(DemoSeeder::class);
+
+        foreach (['admin' => 1, 'manajer' => 1, 'kasir' => 1, 'barista' => 5] as $kode => $jumlah) {
+            $jabatan = Jabatan::where('kode', $kode)->firstOrFail();
+            $this->assertSame($jumlah, Karyawan::where('jabatan_id', $jabatan->id)->count(), $kode);
+        }
     }
 }

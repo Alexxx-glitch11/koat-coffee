@@ -15,6 +15,7 @@ class ReferensiSeeder extends Seeder
         $this->call([
             JabatanSeeder::class,
             KriteriaSeeder::class,
+            ShiftSeeder::class,
         ]);
     }
 }

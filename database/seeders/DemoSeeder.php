@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\Menu;
-use App\Models\Shift;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -22,35 +21,21 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('DemoSeeder hanya boleh dijalankan di lingkungan local atau testing.');
         }
 
-        $this->buatShift();
         $this->buatKaryawan();
         $this->buatMenu();
-    }
-
-    private function buatShift(): void
-    {
-        // Jam shift ini asumsi, bukan jam asli Koat Cafe. Shift Sore melewati tengah malam.
-        $shift = [
-            ['Pagi', '07:00:00', '13:00:00'],
-            ['Siang', '13:00:00', '19:00:00'],
-            ['Sore', '19:00:00', '01:00:00'],
-        ];
-
-        foreach ($shift as [$nama, $mulai, $selesai]) {
-            Shift::firstOrCreate(
-                ['nama' => $nama],
-                ['jam_mulai' => $mulai, 'jam_selesai' => $selesai, 'toleransi_terlambat_menit' => 15]
-            );
-        }
     }
 
     private function buatKaryawan(): void
     {
         $akun = [
             ['Admin Demo', 'admin@koat.test', Jabatan::KODE_ADMIN],
+            // ASUMSI (D2): SPV dianggap peran manajer.
             ['Manajer Demo', 'manajer@koat.test', Jabatan::KODE_MANAJER],
             ['Barista Satu', 'barista1@koat.test', Jabatan::KODE_BARISTA],
             ['Barista Dua', 'barista2@koat.test', Jabatan::KODE_BARISTA],
+            ['Barista Tiga', 'barista3@koat.test', Jabatan::KODE_BARISTA],
+            ['Barista Empat', 'barista4@koat.test', Jabatan::KODE_BARISTA],
+            ['Barista Lima', 'barista5@koat.test', Jabatan::KODE_BARISTA],
             ['Kasir Satu', 'kasir1@koat.test', Jabatan::KODE_KASIR],
         ];
 
