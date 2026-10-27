@@ -13,11 +13,12 @@ class CatatanKejadian extends Model
 
     protected $table = 'catatan_kejadian';
 
-    protected $fillable = ['karyawan_id', 'pencatat_id', 'tipe', 'deskripsi', 'tanggal_kejadian'];
+    protected $fillable = ['karyawan_id', 'pencatat_id', 'tipe', 'skor', 'deskripsi', 'tanggal_kejadian'];
 
     protected function casts(): array
     {
         return [
+            'skor' => 'integer',
             'tanggal_kejadian' => 'date',
         ];
     }

@@ -29,6 +29,7 @@ class PemetaanGalat
         AturanBisnisException::SUDAH_ADA_PEKERJAAN_AKTIF,
         AturanBisnisException::PESANAN_SUDAH_DIAMBIL,
         AturanBisnisException::IZIN_SUDAH_DIPROSES,
+        AturanBisnisException::PENILAIAN_SEJAWAT_SUDAH_ADA,
     ];
 
     public static function status(string $kode): int

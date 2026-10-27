@@ -73,4 +73,26 @@ return [
         'kredit_pulang_awal_tanpa_izin' => (float) env('KOAT_PENILAIAN_KREDIT_PULANG_AWAL', 0.5),
     ],
 
+    'sejawat' => [
+        // ASUMSI (D5): penilai dan dinilai wajib sama-sama hadir pada tanggal & shift_id yang sama
+        // minimal sekian hari dalam rentang putaran 2 mingguan.
+        'min_hari_shift_bersama' => (int) env('KOAT_SEJAWAT_MIN_HARI_SHIFT_BERSAMA', 5),
+
+        // Minimal 3 penilai unik agar skor sejawat dipakai; bila 5 atau lebih, tertinggi & terendah dibuang.
+        'min_penilai' => (int) env('KOAT_SEJAWAT_MIN_PENILAI', 3),
+        'batas_penilai_buang_ekstrem' => (int) env('KOAT_SEJAWAT_BATAS_BUANG_EKSTREM', 5),
+
+        // Bobot penggabungan C6 (Kerja Sama Tim): 50% sejawat + 50% penilaian/catatan manajer.
+        'bobot_sejawat_c6' => (float) env('KOAT_SEJAWAT_BOBOT_C6', 0.5),
+        'bobot_manajer_c6' => (float) env('KOAT_MANAJER_BOBOT_C6', 0.5),
+
+        // ASUMSI (D6): draf 4 pertanyaan penilaian sejawat (skala 1-5).
+        'pertanyaan' => [
+            'membantu_rekan' => 'Membantu rekan saat kafe sedang ramai',
+            'serah_terima_rapi' => 'Menjaga kerapian dan kebersihan saat serah terima shift',
+            'komunikatif' => 'Komunikatif dan menyampaikan informasi pesanan/stok dengan jelas',
+            'suasana_kerja' => 'Menjaga suasana kerja yang saling menghargai',
+        ],
+    ],
+
 ];

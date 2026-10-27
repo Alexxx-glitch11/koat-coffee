@@ -17,6 +17,7 @@ use App\Models\Jabatan;
 use App\Models\JadwalKerja;
 use App\Models\Karyawan;
 use App\Models\PengerjaanPesanan;
+use App\Models\PeriodePenilaian;
 use App\Models\Pesanan;
 use App\Models\Shift;
 use Illuminate\Support\Facades\Artisan;
@@ -30,7 +31,7 @@ function bersihkan(): void
 {
     Schema::disableForeignKeyConstraints();
 
-    foreach (['audit_log', 'izin_pulang_awal', 'absensi', 'jadwal_kerja', 'pengerjaan_pesanan', 'detail_pesanan', 'pesanan', 'karyawan'] as $tabel) {
+    foreach (['audit_log', 'penilaian_sejawat', 'periode_penilaian', 'izin_pulang_awal', 'absensi', 'jadwal_kerja', 'pengerjaan_pesanan', 'detail_pesanan', 'pesanan', 'karyawan'] as $tabel) {
         DB::table($tabel)->truncate();
     }
 
@@ -233,7 +234,7 @@ function periksaInvarian(array $tally): array
     }
 
     // Audit ditulis di dalam transaksi yang sama: jumlahnya harus persis sama dengan operasi yang sukses.
-    foreach (['klaim' => 'antrean.klaim', 'lepas' => 'antrean.lepas', 'remake' => 'pesanan.remake', 'pulang' => 'absensi.pulang'] as $jenis => $aksi) {
+    foreach (['klaim' => 'antrean.klaim', 'lepas' => 'antrean.lepas', 'remake' => 'pesanan.remake', 'pulang' => 'absensi.pulang', 'sejawat' => 'sejawat.kirim'] as $jenis => $aksi) {
         $sukses = $tally["{$jenis}:sukses"] ?? 0;
         $audit = DB::table('audit_log')->where('aksi', $aksi)->count();
 
@@ -336,6 +337,35 @@ $skenario = [
             ['klaim:sukses' => 1, 'klaim:aturan:sudah_ada_pekerjaan_aktif' => 2, 'pulang:aturan:pekerjaan_masih_aktif' => 3],
             ['pulang:sukses' => 1, 'pulang:aturan:sudah_absen_pulang' => 2, 'klaim:aturan:belum_absen_masuk' => 3],
         ]];
+    },
+
+    'K7  6 kiriman penilaian sejawat serentak pada pasangan yang sama' => function (): array {
+        $penilai = karyawanUji('barista', 'Penilai K7');
+        $dinilai = karyawanUji('barista', 'Dinilai K7');
+        $shift = Shift::firstOrCreate(
+            ['nama' => 'Uji Konkurensi'],
+            ['jam_mulai' => '07:00:00', 'jam_selesai' => '13:00:00', 'toleransi_terlambat_menit' => 15]
+        );
+
+        PeriodePenilaian::create([
+            'nama' => 'Oktober 2026',
+            'tanggal_mulai' => now()->subDays(10)->toDateString(),
+            'tanggal_selesai' => now()->toDateString(),
+        ]);
+
+        // 5 hari hadir bersama pada tanggal dan shift yang sama.
+        for ($h = 1; $h <= 5; $h++) {
+            $tgl = now()->subDays($h)->toDateString();
+            foreach ([$penilai, $dinilai] as $k) {
+                $j = new JadwalKerja(['karyawan_id' => $k->id, 'shift_id' => $shift->id, 'tanggal' => $tgl]);
+                $j->forceFill(['status' => JadwalKerja::STATUS_HADIR])->save();
+            }
+        }
+
+        return [
+            'kerja' => array_fill(0, 6, ['sejawat', $penilai->id, $dinilai->id]),
+            'harap' => ['sejawat:sukses' => 1, 'sejawat:aturan:penilaian_sejawat_sudah_ada' => 5],
+        ];
     },
 ];
 

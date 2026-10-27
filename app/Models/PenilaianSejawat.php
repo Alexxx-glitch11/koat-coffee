@@ -10,12 +10,28 @@ class PenilaianSejawat extends Model
     protected $table = 'penilaian_sejawat';
 
     // skor 1-5 dan penilai != dinilai divalidasi di aplikasi.
-    protected $fillable = ['periode_penilaian_id', 'penilai_id', 'dinilai_id', 'skor', 'komentar'];
+    protected $fillable = [
+        'periode_penilaian_id',
+        'putaran_ke',
+        'tanggal_mulai_putaran',
+        'tanggal_selesai_putaran',
+        'penilai_id',
+        'dinilai_id',
+        'skor',
+        'skor_pertanyaan',
+        'skor_rata',
+        'komentar',
+    ];
 
     protected function casts(): array
     {
         return [
+            'putaran_ke' => 'integer',
+            'tanggal_mulai_putaran' => 'date',
+            'tanggal_selesai_putaran' => 'date',
             'skor' => 'integer',
+            'skor_pertanyaan' => 'array',
+            'skor_rata' => 'decimal:4',
         ];
     }
 

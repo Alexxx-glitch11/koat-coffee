@@ -56,6 +56,11 @@ class AturanBisnisException extends RuntimeException
     public const BATAS_RETROAKTIF_LEWAT = 'batas_retroaktif_lewat';
     public const KETERANGAN_TERLALU_PANJANG = 'keterangan_terlalu_panjang';
 
+    public const MENILAI_DIRI_SENDIRI = 'menilai_diri_sendiri';
+    public const SHIFT_BERSAMA_TIDAK_CUKUP = 'shift_bersama_tidak_cukup';
+    public const PENILAIAN_SEJAWAT_SUDAH_ADA = 'penilaian_sejawat_sudah_ada';
+    public const SKOR_TIDAK_VALID = 'skor_tidak_valid';
+
     public function __construct(
         public readonly string $kode,
         string $pesan,

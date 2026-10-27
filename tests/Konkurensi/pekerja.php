@@ -16,11 +16,14 @@ require_once __DIR__.'/boot.php';
 use App\Exceptions\AturanBisnisException;
 use App\Models\Karyawan;
 use App\Models\PengerjaanPesanan;
+use App\Models\PeriodePenilaian;
 use App\Models\Pesanan;
 use App\Services\AbsensiService;
 use App\Services\AntreanService;
+use App\Services\PenilaianSejawatService;
 use App\Services\RemakeService;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 
 // Uji tidak boleh bergantung pada .env: pembatasan IP absen dimatikan.
 config(['koat.absensi.ip_diizinkan' => []]);
@@ -68,6 +71,26 @@ try {
             app(AbsensiService::class)->pulang($karyawan, null);
             break;
 
+        case 'sejawat':
+            $penilai = Karyawan::with('jabatan')->findOrFail((int) $a);
+            $dinilai = Karyawan::with('jabatan')->findOrFail((int) $b);
+            $periode = PeriodePenilaian::firstOrFail();
+            app(PenilaianSejawatService::class)->kirim(
+                $penilai,
+                $dinilai,
+                $periode,
+                1,
+                Carbon::parse($periode->tanggal_mulai),
+                Carbon::parse($periode->tanggal_selesai),
+                [
+                    'membantu_rekan' => 4,
+                    'serah_terima_rapi' => 5,
+                    'komunikatif' => 4,
+                    'suasana_kerja' => 5,
+                ]
+            );
+            break;
+
         default:
             throw new InvalidArgumentException("Jenis operasi tidak dikenal: {$jenis}");
     }
@@ -79,7 +102,9 @@ try {
     // SUDAH_ADA_PEKERJAAN_AKTIF dari pemeriksaan biasa punya pesan yang lebih panjang.
     $lewatJaring = $e->kode === AturanBisnisException::PESANAN_SUDAH_DIAMBIL
         || ($e->kode === AturanBisnisException::SUDAH_ADA_PEKERJAAN_AKTIF
-            && $e->getMessage() === 'Anda masih mengerjakan pesanan lain.');
+            && $e->getMessage() === 'Anda masih mengerjakan pesanan lain.')
+        || ($e->kode === AturanBisnisException::PENILAIAN_SEJAWAT_SUDAH_ADA
+            && $e->getMessage() === 'Penilaian sejawat ganda terdeteksi.');
 
     $hasil['hasil'] = $lewatJaring ? 'JARING_PENGAMAN' : 'aturan:'.$e->kode;
 } catch (QueryException $e) {
