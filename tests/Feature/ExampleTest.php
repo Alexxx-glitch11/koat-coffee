@@ -9,11 +9,13 @@ class ExampleTest extends TestCase
 {
     /**
      * A basic test example.
+     *
+     * T3: halaman welcome bawaan Laravel diganti; "/" kini mengalihkan ke /beranda.
      */
     public function test_the_application_returns_a_successful_response(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertRedirect('/beranda');
     }
 }

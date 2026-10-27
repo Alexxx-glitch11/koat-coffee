@@ -1,10 +1,13 @@
 <?php
 
+use App\Exceptions\AturanBisnisException;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureKaryawanAktif;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use App\Support\PemetaanGalat;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,5 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Pemetaan tunggal aturan bisnis -> respons (kode 403/409/422 atau pesan kilat). Lihat PemetaanGalat.
+        $exceptions->render(function (AturanBisnisException $e, Request $request) {
+            return PemetaanGalat::respons($e, $request);
+        });
     })->create();
