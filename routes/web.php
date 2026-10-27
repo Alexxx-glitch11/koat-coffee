@@ -4,7 +4,9 @@ use App\Http\Controllers\AbsensiKioskController;
 use App\Http\Controllers\AdminJadwalController;
 use App\Http\Controllers\AntreanController;
 use App\Http\Controllers\BerandaController;
+use App\Http\Controllers\IzinPulangAwalController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\KlasifikasiController;
 use App\Http\Controllers\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +33,16 @@ Route::prefix('absen')->name('absen.')->group(function () {
     Route::post('/pulang', [AbsensiKioskController::class, 'pulang'])->name('pulang');
 });
 
+// Izin pulang awal: halaman pengajuan bisa diakses dari perangkat kafe (dengan PIN) maupun saat login.
+Route::prefix('izin')->name('izin.')->group(function () {
+    Route::get('/', [IzinPulangAwalController::class, 'index'])->name('index');
+    Route::post('/ajukan', [IzinPulangAwalController::class, 'ajukan'])->name('ajukan');
+    Route::middleware(['auth', 'peran:admin,manajer'])->group(function () {
+        Route::post('/{izin}/setujui', [IzinPulangAwalController::class, 'setujui'])->name('setujui');
+        Route::post('/{izin}/tolak', [IzinPulangAwalController::class, 'tolak'])->name('tolak');
+    });
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
     Route::get('/beranda', BerandaController::class)->name('beranda');
@@ -53,5 +65,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/{jadwal}/izin', [AdminJadwalController::class, 'tandaiIzin'])->name('izin');
         Route::post('/{jadwal}/koreksi-alpa', [AdminJadwalController::class, 'koreksiAlpa'])->name('koreksi-alpa');
         Route::post('/absensi/{absensi}/koreksi-pulang', [AdminJadwalController::class, 'koreksiPulang'])->name('koreksi-pulang');
+    });
+
+    // Tinjauan kategori remake dan void oleh manajer atau admin.
+    Route::middleware('peran:admin,manajer')->prefix('tinjauan-kategori')->name('kategori.')->group(function () {
+        Route::get('/', [KlasifikasiController::class, 'index'])->name('index');
+        Route::post('/remake/{pengerjaan}', [KlasifikasiController::class, 'kategorikanRemake'])->name('remake');
+        Route::post('/void/{pesanan}', [KlasifikasiController::class, 'kategorikanVoid'])->name('void');
     });
 });

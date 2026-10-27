@@ -14,9 +14,13 @@
                 <a href="{{ auth()->check() ? route('beranda') : route('antrean.index') }}" class="text-base font-semibold">Koat Cafe</a>
                 <a href="{{ route('antrean.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Antrean Bar</a>
                 <a href="{{ route('absen.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Absen Kiosk</a>
+                <a href="{{ route('izin.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Izin Pulang Awal</a>
                 @auth
                     @if (auth()->user()->punyaPeran('kasir'))
                         <a href="{{ route('kasir.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Kasir</a>
+                    @endif
+                    @if (auth()->user()->punyaPeran('admin', 'manajer'))
+                        <a href="{{ route('kategori.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Kategori Remake/Void</a>
                     @endif
                     @if (auth()->user()->punyaPeran('admin'))
                         <a href="{{ route('admin.jadwal.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Shift & Jadwal</a>
