@@ -13,9 +13,13 @@
             <div class="flex items-center gap-4 text-sm">
                 <a href="{{ auth()->check() ? route('beranda') : route('antrean.index') }}" class="text-base font-semibold">Koat Cafe</a>
                 <a href="{{ route('antrean.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Antrean Bar</a>
+                <a href="{{ route('absen.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Absen Kiosk</a>
                 @auth
                     @if (auth()->user()->punyaPeran('kasir'))
                         <a href="{{ route('kasir.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Kasir</a>
+                    @endif
+                    @if (auth()->user()->punyaPeran('admin'))
+                        <a href="{{ route('admin.jadwal.index') }}" class="rounded px-2 py-1 hover:bg-stone-700">Shift & Jadwal</a>
                     @endif
                 @endauth
             </div>

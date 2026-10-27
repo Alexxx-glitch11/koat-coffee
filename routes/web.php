@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AbsensiKioskController;
+use App\Http\Controllers\AdminJadwalController;
 use App\Http\Controllers\AntreanController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\KasirController;
@@ -22,6 +24,13 @@ Route::prefix('antrean')->name('antrean.')->group(function () {
     Route::post('/pengerjaan/{pengerjaan}/lepas', [AntreanController::class, 'lepas'])->name('lepas');
 });
 
+// Layar kiosk absensi bersama di PC kasir: pilih nama + PIN.
+Route::prefix('absen')->name('absen.')->group(function () {
+    Route::get('/', [AbsensiKioskController::class, 'index'])->name('index');
+    Route::post('/masuk', [AbsensiKioskController::class, 'masuk'])->name('masuk');
+    Route::post('/pulang', [AbsensiKioskController::class, 'pulang'])->name('pulang');
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
     Route::get('/beranda', BerandaController::class)->name('beranda');
@@ -31,5 +40,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [KasirController::class, 'index'])->name('index');
         Route::post('/pesanan', [KasirController::class, 'simpan'])->name('simpan');
         Route::post('/pesanan/{pesanan}/void', [KasirController::class, 'void'])->name('void');
+    });
+
+    // Pengelolaan shift, jadwal mingguan, izin penuh, koreksi alpa, dan koreksi pulang oleh admin.
+    Route::middleware('peran:admin')->prefix('admin/jadwal')->name('admin.jadwal.')->group(function () {
+        Route::get('/', [AdminJadwalController::class, 'index'])->name('index');
+        Route::post('/shift', [AdminJadwalController::class, 'simpanShift'])->name('shift.simpan');
+        Route::post('/shift/{shift}', [AdminJadwalController::class, 'perbaruiShift'])->name('shift.ubah');
+        Route::post('/buat', [AdminJadwalController::class, 'buatJadwal'])->name('buat');
+        Route::post('/{jadwal}/ganti-shift', [AdminJadwalController::class, 'gantiShift'])->name('ganti-shift');
+        Route::post('/{jadwal}/hapus', [AdminJadwalController::class, 'hapusJadwal'])->name('hapus');
+        Route::post('/{jadwal}/izin', [AdminJadwalController::class, 'tandaiIzin'])->name('izin');
+        Route::post('/{jadwal}/koreksi-alpa', [AdminJadwalController::class, 'koreksiAlpa'])->name('koreksi-alpa');
+        Route::post('/absensi/{absensi}/koreksi-pulang', [AdminJadwalController::class, 'koreksiPulang'])->name('koreksi-pulang');
     });
 });
