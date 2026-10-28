@@ -95,4 +95,38 @@ return [
         ],
     ],
 
+    'saw' => [
+        // D10: peringkat hanya ditampilkan untuk kelompok dengan minimal sekian alternatif yang lolos.
+        'min_kelompok_peringkat' => (int) env('KOAT_SAW_MIN_KELOMPOK_PERINGKAT', 3),
+
+        // ASUMSI (D1 - Opsi B): angka patokan tetap terbaik dan terburuk yang bisa diterima per kriteria.
+        // Skala linier dibatasi 0 sampai 1; membuat skor bermakna walau kelompok hanya 1 orang (kasir)
+        // dan bisa dibandingkan antarbulan.
+        'patokan' => [
+            'barista' => [
+                'C1' => ['terbaik' => (float) env('KOAT_PATOKAN_BARISTA_C1_TERBAIK', 45.0), 'terburuk' => (float) env('KOAT_PATOKAN_BARISTA_C1_TERBURUK', 240.0)],
+                'C2' => ['terbaik' => (float) env('KOAT_PATOKAN_BARISTA_C2_TERBAIK', 1.0), 'terburuk' => (float) env('KOAT_PATOKAN_BARISTA_C2_TERBURUK', 0.70)],
+                'C3' => ['terbaik' => (float) env('KOAT_PATOKAN_BARISTA_C3_TERBAIK', 1.0), 'terburuk' => (float) env('KOAT_PATOKAN_BARISTA_C3_TERBURUK', 0.60)],
+                'C4' => ['terbaik' => (float) env('KOAT_PATOKAN_BARISTA_C4_TERBAIK', 0.0), 'terburuk' => (float) env('KOAT_PATOKAN_BARISTA_C4_TERBURUK', 10.0)],
+                'C5' => ['terbaik' => (float) env('KOAT_PATOKAN_BARISTA_C5_TERBAIK', 5.0), 'terburuk' => (float) env('KOAT_PATOKAN_BARISTA_C5_TERBURUK', 1.0)],
+                'C6' => ['terbaik' => (float) env('KOAT_PATOKAN_BARISTA_C6_TERBAIK', 5.0), 'terburuk' => (float) env('KOAT_PATOKAN_BARISTA_C6_TERBURUK', 1.0)],
+            ],
+            'kasir' => [
+                'C1' => ['terbaik' => (float) env('KOAT_PATOKAN_KASIR_C1_TERBAIK', 15.0), 'terburuk' => (float) env('KOAT_PATOKAN_KASIR_C1_TERBURUK', 180.0)],
+                'C2' => ['terbaik' => (float) env('KOAT_PATOKAN_KASIR_C2_TERBAIK', 1.0), 'terburuk' => (float) env('KOAT_PATOKAN_KASIR_C2_TERBURUK', 0.70)],
+                'C3' => ['terbaik' => (float) env('KOAT_PATOKAN_KASIR_C3_TERBAIK', 1.0), 'terburuk' => (float) env('KOAT_PATOKAN_KASIR_C3_TERBURUK', 0.60)],
+                'C4' => ['terbaik' => (float) env('KOAT_PATOKAN_KASIR_C4_TERBAIK', 1.0), 'terburuk' => (float) env('KOAT_PATOKAN_KASIR_C4_TERBURUK', 0.85)],
+                'C5' => ['terbaik' => (float) env('KOAT_PATOKAN_KASIR_C5_TERBAIK', 5.0), 'terburuk' => (float) env('KOAT_PATOKAN_KASIR_C5_TERBURUK', 1.0)],
+                'C6' => ['terbaik' => (float) env('KOAT_PATOKAN_KASIR_C6_TERBAIK', 5.0), 'terburuk' => (float) env('KOAT_PATOKAN_KASIR_C6_TERBURUK', 1.0)],
+            ],
+        ],
+
+        // ASUMSI (D7): ambang predikat dan teks rekomendasi berlabel saran.
+        'ambang_predikat' => [
+            'sangat_baik' => (float) env('KOAT_SAW_AMBANG_SANGAT_BAIK', 0.85),
+            'baik' => (float) env('KOAT_SAW_AMBANG_BAIK', 0.70),
+            'cukup' => (float) env('KOAT_SAW_AMBANG_CUKUP', 0.50),
+        ],
+    ],
+
 ];
