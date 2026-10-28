@@ -4,10 +4,13 @@ use App\Http\Controllers\AbsensiKioskController;
 use App\Http\Controllers\AdminJadwalController;
 use App\Http\Controllers\AntreanController;
 use App\Http\Controllers\BerandaController;
+use App\Http\Controllers\DashboardKinerjaController;
 use App\Http\Controllers\IzinPulangAwalController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KlasifikasiController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PenilaianController;
+use App\Http\Controllers\SejawatKioskController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/beranda');
@@ -43,9 +46,16 @@ Route::prefix('izin')->name('izin.')->group(function () {
     });
 });
 
+// Penilaian sejawat: dapat diisi dari perangkat kafe dengan PIN maupun saat login.
+Route::prefix('sejawat')->name('sejawat.')->group(function () {
+    Route::get('/', [SejawatKioskController::class, 'index'])->name('index');
+    Route::post('/', [SejawatKioskController::class, 'kirim'])->name('kirim');
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'keluar'])->name('keluar');
     Route::get('/beranda', BerandaController::class)->name('beranda');
+    Route::get('/kinerja', DashboardKinerjaController::class)->name('kinerja.index');
 
     // Otorisasi berlapis: middleware peran di sini, lalu pemeriksaan ulang di PesananService.
     Route::middleware('peran:kasir')->prefix('kasir')->name('kasir.')->group(function () {
@@ -67,10 +77,26 @@ Route::middleware('auth')->group(function () {
         Route::post('/absensi/{absensi}/koreksi-pulang', [AdminJadwalController::class, 'koreksiPulang'])->name('koreksi-pulang');
     });
 
+    // Audit rincian penilaian sejawat khusus admin (D11).
+    Route::middleware('peran:admin')->get('/admin/sejawat-audit', [SejawatKioskController::class, 'auditAdmin'])->name('sejawat.audit');
+
     // Tinjauan kategori remake dan void oleh manajer atau admin.
     Route::middleware('peran:admin,manajer')->prefix('tinjauan-kategori')->name('kategori.')->group(function () {
         Route::get('/', [KlasifikasiController::class, 'index'])->name('index');
         Route::post('/remake/{pengerjaan}', [KlasifikasiController::class, 'kategorikanRemake'])->name('remake');
         Route::post('/void/{pesanan}', [KlasifikasiController::class, 'kategorikanVoid'])->name('void');
+    });
+
+    // Penilaian & SAW khusus manajer (D2: SPV = manajer).
+    Route::middleware('peran:manajer')->prefix('penilaian')->name('penilaian.')->group(function () {
+        Route::get('/', [PenilaianController::class, 'index'])->name('index');
+        Route::post('/periode', [PenilaianController::class, 'buatPeriode'])->name('periode.buat');
+        Route::post('/periode/{periode}/hitung-otomatis', [PenilaianController::class, 'hitungOtomatis'])->name('hitung-otomatis');
+        Route::post('/{penilaian}/manual', [PenilaianController::class, 'simpanManual'])->name('simpan-manual');
+        Route::post('/kejadian', [PenilaianController::class, 'catatKejadian'])->name('kejadian');
+        Route::post('/jabatan/{jabatan}/bobot', [PenilaianController::class, 'ubahBobot'])->name('bobot');
+        Route::post('/periode/{periode}/saw', [PenilaianController::class, 'jalankanSaw'])->name('saw');
+        Route::post('/periode/{periode}/finalisasi', [PenilaianController::class, 'finalisasi'])->name('finalisasi');
+        Route::get('/periode/{periode}/laporan', [PenilaianController::class, 'laporan'])->name('laporan');
     });
 });
