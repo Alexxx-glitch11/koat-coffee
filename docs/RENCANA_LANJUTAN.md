@@ -5,24 +5,21 @@ Dokumen ini berubah seiring tahap: perbarui bagian 1 (status) dan 3 (keputusan t
 
 ---
 
-## 1. Status saat serah terima
+## 1. Status saat serah terima (Diperbarui setelah T0–T9 selesai)
 
-Selesai dan diuji (service dan skema, tanpa UI):
+Selesai dan diuji (service, skema, UI, konkurensi K1–K7, serta deployment T0 sampai T9):
 
-- Pesanan dan antrean: PIN, klaim FIFO, lepas, selesai, remake, void (`PesananService`, `AntreanService`, `RemakeService`).
-- Pembuktian konkurensi dengan proses PHP paralel (`tests/Konkurensi`, skenario K1 sampai K6, mutan tertangkap).
-- Absensi masuk dan pulang, koreksi pulang oleh admin (`AbsensiService`).
-- Jadwal oleh admin, tandai izin, koreksi alpa menjadi izin (`JadwalService`).
-- Penandaan alpa otomatis harian 03:30 (`AlpaService`, `koat:tandai-alpa`).
-- Izin pulang awal: ajukan, setujui, tolak, ringkasan bulanan (`IzinPulangAwalService`).
-- Kategori remake dan void oleh manajer (`KlasifikasiService`, migration `2026_10_23_000001`).
-- Nilai otomatis kriteria (`MetrikService`): kehadiran, tepat waktu, durasi per item, laju remake, rasio tanpa void,
-  plus `hambatan()` dan `tulisKePenilaian()`.
-
-Baseline: `php artisan test` = 208 tes hijau (699 assertion). Skrip konkurensi K1 sampai K6 hijau.
-
-Belum ada: penilaian sejawat, catatan kejadian, kriteria manual (C5, C6), `SawService`, dan SELURUH antarmuka
-(tidak ada controller, route, Blade, middleware peran untuk halaman, atau login).
+- **Baseline awal**: Pesanan & antrean (`PesananService`, `AntreanService`, `RemakeService`), absensi (`AbsensiService`), jadwal (`JadwalService`), alpa otomatis (`AlpaService`, `koat:tandai-alpa`), izin pulang awal (`IzinPulangAwalService`), kategori remake/void (`KlasifikasiService`), dan metrik otomatis (`MetrikService`).
+- **T0 (`stage/T0-data-nyata`)**: `ShiftSeeder` (Pagi 08:00–16:00, Siang 16:00–00:00, toleransi 15 menit dari `config/koat.php`), `DemoSeeder` (1 admin, 1 manajer, 1 kasir, 5 barista).
+- **T3 (`stage/T3-ui-fondasi`)**: Layout Blade + Tailwind + Alpine (Vite), autentikasi (`LoginController`, `BerandaController`), pemetaan tunggal `AturanBisnisException` (`app/Support/PemetaanGalat.php`), komponen pesan kilat & PIN kiosk.
+- **T4 (`stage/T4-ui-kasir`)**: Halaman kasir (`/kasir`), input pesanan, daftar pesanan hari ini, dan void dengan alasan.
+- **T5 (`stage/T5-ui-antrean`)**: Layar antrean bar FIFO (`/antrean`), klaim dengan PIN oleh barista yang absensinya terbuka, selesai, dan lepas dengan alasan.
+- **T6 (`stage/T6-ui-absensi-jadwal`)**: Kiosk absensi masuk/pulang (`/absen`) dan pengelolaan shift, jadwal mingguan, izin penuh, koreksi alpa, serta koreksi pulang oleh admin (`/admin/jadwal`).
+- **T7 (`stage/T7-ui-izin-kategori`)**: Halaman pengajuan & keputusan izin pulang awal beserta penanda `>= 3` kali sebulan (`/izin`) dan tinjauan kategori remake/void (`/tinjauan-kategori`).
+- **T1 (`stage/T1-penilaian-manual`)**: Migration aditif `2026_10_27_000001`, `PenilaianSejawatService` (kuorum 3 penilai, minimal 5 hari shift bersama, buang ekstrem bila `>= 5` penilai, konkurensi K7 teruji terhadap mutan), dan `KriteriaManualService` (C5, C6 gabungan 50:50, catatan kejadian).
+- **T2 (`stage/T2-saw-service`)**: `SawService` (normalisasi patokan tetap Opsi B sebagai skor resmi + Opsi A relatif di snapshot, snapshot bobot & nilai tahan perubahan, finalisasi periode bila hambatan kosong).
+- **T8 (`stage/T8-ui-penilaian-dss`)**: UI pengelolaan penilaian & SAW untuk manajer (`/penilaian`), laporan cetak (`/penilaian/periode/{periode}/laporan`), kiosk penilaian sejawat (`/sejawat`), audit sejawat khusus admin (`/admin/sejawat-audit`), dan dashboard kinerja terpisah per hak akses (`/kinerja`).
+- **T9 (`stage/T9-deployment`)**: `.env.production.example`, perintah CLI `koat:atur-pin` (`AturPinKaryawan`), skrip PowerShell backup/restore/scheduler (`scripts/deploy/*.ps1`), dan runbook operasional `docs/RUNBOOK_PC_KASIR.md`.
 
 ---
 
@@ -59,49 +56,21 @@ Proyek:
 
 ---
 
-## 3. Keputusan TERBUKA (jangan dikerjakan sebelum dijawab pemilik)
+## 3. Keputusan TERBUKA (Telah dijawab pemilik dan diterapkan di `config/koat.php`)
 
-Setiap butir punya rekomendasi; rekomendasi BUKAN keputusan.
+Seluruh keputusan D1–D11 telah dikonfirmasi pemilik proyek:
 
-**D1. Cara menormalkan skor SAW (diperlukan sebelum T2).** Kasir hanya 1 orang dan barista 5 orang. SAW klasik
-(x/maks per kolom) membuat skor seseorang bergantung pada rekannya, dan kelompok berisi satu orang selalu mendapat 1,0.
-Pilihan: (A) SAW relatif klasik, hanya bermakna untuk 3 orang atau lebih; (B) normalisasi terhadap dua angka patokan
-tetap per kriteria (terbaik dan terburuk yang bisa diterima, skala linier dan dibatasi 0 sampai 1) yang ditetapkan
-manajer. Rekomendasi: B sebagai skor resmi (bisa dibandingkan antarbulan, bermakna untuk satu orang), dan A hanya
-sebagai informasi urutan untuk 5 barista. Pemilik harus menetapkan patokan terbaik dan terburuk tiap kriteria
-(durasi per item dalam detik, remake per 100 item, kehadiran, tepat waktu, rasio tanpa void, skor kualitas dan
-kerja sama).
-
-**D2. Peran SPV dan siapa admin.** Apakah SPV = `manajer`? Siapa memegang akun `admin` (jadwal, koreksi)? Izin milik
-SPV diputuskan admin (tidak boleh menyetujui diri sendiri), jadi admin harus orang yang nyata dan bisa dihubungi.
-Rekomendasi: SPV = manajer, admin = pemilik atau pengembang.
-
-**D3. Toleransi terlambat per shift.** Bawaan sementara 15 menit untuk Pagi dan Siang.
-
-**D4. Menu dan harga asli, jam buka dan tutup pasti, hari libur.** Dari shift disimpulkan buka 08:00 sampai 00:00,
-belum dikonfirmasi.
-
-**D5. Jumlah barista per shift dan pola rotasi.** Menentukan apakah syarat "minimal 5 hari satu shift" dan
-"minimal 3 penilai" realistis untuk 5 barista dalam 2 shift.
-
-**D6. Isi penilaian sejawat dan rubrik catatan.** 3 sampai 4 pertanyaan (draf awal: membantu rekan saat ramai; serah
-terima shift rapi; komunikatif; opsional menjaga suasana kerja), dan contoh perilaku untuk skor 5 dan skor 2 di catatan
-kejadian manajer. Draf dari agen boleh dibuat, tetapi pemilik harus menyetujuinya.
-
-**D7. Ambang predikat dan teks rekomendasi.** Draf lama: 0,85 Sangat Baik; 0,70 Baik; 0,50 Cukup; di bawahnya Perlu
-Pembinaan. Teks rekomendasi harus berlabel "saran" dan dikonfirmasi manajer sebelum berdampak ke orang.
-
-**D8. Tata letak satu perangkat bersama.** Apakah kasir dan barista bergantian di satu layar, atau ada layar kedua?
-Menentukan apakah halaman kasir dan layar antrean dibuat dalam satu jendela terbagi atau dua halaman terpisah.
-
-**D9. Bobot final dan siapa yang berwenang mengubahnya.**
-
-**D10. Peringkat untuk kelompok kecil.** Rekomendasi: tampilkan peringkat hanya untuk kelompok 3 orang atau lebih;
-kasir tampil sebagai skor tanpa peringkat.
-
-**D11. Anonimitas penilaian sejawat di tim 7 orang.** Anonim terhadap yang dinilai nyaris tidak mungkin dijamin.
-Rekomendasi: tampilkan ke yang dinilai hanya rata-rata, hanya bila penilai tiga orang atau lebih, tanpa komentar bebas;
-admin tetap bisa mengaudit siapa menilai siapa.
+- **D1 (SAW)**: Memakai **Opsi B** (normalisasi linier terhadap patokan tetap `terbaik` dan `terburuk` di `config/koat.php`, dibatasi `0..1`) sebagai skor resmi di `hasil_dss`, serta menyimpan **Opsi A** (SAW relatif klasik) di `snapshot_nilai` sebagai informasi urutan barista.
+- **D2 (Peran)**: SPV = `manajer`, `admin` = pemilik/pengembang.
+- **D3 (Toleransi terlambat)**: Default 15 menit (`config('koat.shift.toleransi_terlambat_menit')`, berlabel `ASUMSI`).
+- **D4 (Menu & jam operasional)**: Menu tetap berlabel data uji sampai daftar menu resmi kafe dimasukkan; jam operasional mengikuti shift Pagi (08:00–16:00) dan Siang (16:00–00:00).
+- **D5 (Syarat sejawat)**: Minimal 5 hari hadir bersama pada tanggal dan shift yang sama dalam rentang putaran, dan minimal 3 penilai unik (`config('koat.sejawat')`).
+- **D6 (Pertanyaan sejawat & rubrik)**: Memakai 4 pertanyaan di `config('koat.sejawat.pertanyaan')` (`membantu_rekan`, `serah_terima_rapi`, `komunikatif`, `suasana_kerja`) dengan skala 1–5 tanpa komentar bebas, serta skor 1–5 pada `catatan_kejadian`.
+- **D7 (Ambang predikat & rekomendasi)**: `0.85` (`sangat_baik`), `0.70` (`baik`), `0.50` (`cukup`), di bawahnya `perlu_pembinaan`; seluruh teks rekomendasi diawali `"Saran (perlu konfirmasi manajer): ..."`.
+- **D8 (Tata letak perangkat)**: Halaman terpisah (`/kasir`, `/antrean`, `/absen`, `/izin`, `/sejawat`) dengan navigasi cepat di header.
+- **D9 (Bobot kriteria)**: Menggunakan bobot awal seeder dan dapat diperbarui oleh `manajer` melalui `SawService::perbaruiBobotJabatan` dengan alasan yang tercatat di `audit_log`.
+- **D10 (Peringkat kelompok kecil)**: Peringkat hanya ditampilkan untuk kelompok jabatan dengan `>= 3` orang yang dievaluasi; kelompok `< 3` (seperti 1 kasir) menampilkan skor dan predikat tanpa peringkat.
+- **D11 (Anonimitas sejawat)**: Karyawan yang dinilai hanya dapat melihat rata-rata agregat bila penilai `>= 3` orang tanpa komentar bebas; hanya `admin` yang dapat mengaudit siapa menilai siapa (`/admin/sejawat-audit`).
 
 ---
 
