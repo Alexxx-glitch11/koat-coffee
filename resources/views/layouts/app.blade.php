@@ -125,17 +125,15 @@
                     </div>
 
                     <nav class="space-y-1">
-                        {{-- Antrean Bar (Admin, Manajer, Barista) --}}
-                        @if (!auth()->user()->punyaPeran('kasir'))
-                            <a href="{{ route('antrean.index') }}"
-                               title="Antrean Bar"
-                               class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs('antrean.*') ? 'bg-orange-600 text-white shadow-sm' : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900' }}">
-                                <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                                </svg>
-                                <span x-show="sidebarBuka" x-transition class="truncate">Antrean Bar</span>
-                            </a>
-                        @endif
+                        {{-- Antrean Bar (Tersedia untuk semua staf termasuk Kasir) --}}
+                        <a href="{{ route('antrean.index') }}"
+                           title="Antrean Bar"
+                           class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs('antrean.*') ? 'bg-orange-600 text-white shadow-sm' : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900' }}">
+                            <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                            </svg>
+                            <span x-show="sidebarBuka" x-transition class="truncate">Antrean Bar</span>
+                        </a>
 
                         {{-- Absen Kiosk --}}
                         <a href="{{ route('absen.index') }}"
@@ -206,7 +204,7 @@
                     {{-- Tombol Toggle Sidebar --}}
                     <button type="button"
                             @click="sidebarBuka = !sidebarBuka"
-                            class="hidden md:flex items-center justify-center w-9 h-9 rounded-xl border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 transition shadow-sm"
+                            class="flex items-center justify-center w-9 h-9 rounded-xl border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 transition shadow-sm"
                             title="Buka/Tutup Sidebar">
                         <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>

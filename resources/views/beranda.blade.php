@@ -12,7 +12,7 @@
                 </span>
                 <h1 class="mt-2 text-2xl font-black tracking-tight text-stone-900">Selamat datang, {{ auth()->user()->nama }}</h1>
                 <p class="mt-1 text-sm text-stone-500">
-                    Anda masuk sebagai <strong class="text-stone-800">{{ auth()->user()->jabatan?->nama }}</strong>. Gunakan menu sidebar untuk layanan operasional dan menu atas untuk tindakan utama.
+                    Anda masuk sebagai <strong class="text-stone-800">{{ auth()->user()->jabatan?->nama }}</strong>. Gunakan navigasi sidebar di sebelah kiri untuk mengakses modul dan layanan operasional.
                 </p>
             </div>
             <div class="flex items-center gap-2">
