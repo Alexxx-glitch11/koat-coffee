@@ -35,7 +35,7 @@ $dokumenTerkunci = @('AGENTS.md', 'docs/PRD.md', 'docs/KEPUTUSAN.md', 'docs/LING
 function JalankanGit {
     # stderr sengaja dibuang (2>$null): di Windows PowerShell 5.1, 2>&1 bersama $ErrorActionPreference='Stop'
     # mengubah peringatan git (misalnya soal CRLF) menjadi galat yang menghentikan skrip.
-    $keluaran = & git @args 2>$null
+    $eapLama = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $keluaran = & git @args 2>$null } finally { $ErrorActionPreference = $eapLama }
     if ($LASTEXITCODE -ne 0) { throw "git gagal (kode $LASTEXITCODE): git $($args -join ' ')" }
     return @($keluaran | ForEach-Object { "$_" })
 }
@@ -95,7 +95,7 @@ $diKerja = JalankanGit status --porcelain --untracked-files=all | Where-Object {
 $berubah = @($diCommit) + @($diKerja) | Where-Object { $_ } | ForEach-Object { $_ -replace '\\', '/' } | Sort-Object -Unique
 
 function AdaDiDasar([string]$f) {
-    & git cat-file -e "$($Dasar):$f" 2>$null | Out-Null
+    $eapLama = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { & git cat-file -e "$($Dasar):$f" 2>$null | Out-Null } finally { $ErrorActionPreference = $eapLama }
     return ($LASTEXITCODE -eq 0)
 }
 
