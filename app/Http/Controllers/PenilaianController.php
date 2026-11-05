@@ -284,10 +284,21 @@ class PenilaianController extends Controller
             ->get()
             ->groupBy('jabatan_id');
 
+        $daftarPenilaian = Penilaian::with(['detail.kriteria'])
+            ->where('periode_penilaian_id', $periode->id)
+            ->get();
+
+        $keteranganC6PerKaryawan = [];
+        foreach ($daftarPenilaian as $p) {
+            $detailC6 = $p->detail->first(fn ($d) => $d->kriteria?->kode === 'C6');
+            $keteranganC6PerKaryawan[$p->karyawan_id] = $detailC6?->keterangan;
+        }
+
         return view('penilaian.laporan', [
             'periode' => $periode,
             'jabatanDinilai' => $jabatanDinilai,
             'hasilPerJabatan' => $hasilPerJabatan,
+            'keteranganC6PerKaryawan' => $keteranganC6PerKaryawan,
             'minKelompokPeringkat' => (int) config('koat.saw.min_kelompok_peringkat', 3),
         ]);
     }

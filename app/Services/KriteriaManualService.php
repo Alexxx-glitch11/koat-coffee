@@ -20,8 +20,10 @@ use Illuminate\Support\Facades\DB;
  * - Penulisan C5 dan C6 ke detail_penilaian dilakukan service ini (BUKAN MetrikService).
  * - Hanya boleh dilakukan oleh manajer aktif untuk penilaian yang masih berstatus draft.
  * - C5 adalah skor 1 sampai 5 dari manajer dengan catatan wajib.
- * - C6 = 0,5 x skor sejawat + 0,5 x skor catatan manajer. Bila penilai sejawat kurang dari batas minimum
- *   (sehingga skor sejawat NULL), nilai_mentah C6 menjadi NULL ("data tidak cukup"), bukan dihitung setengah.
+ * - C6 = 0,5 x skor sejawat + 0,5 x skor catatan manajer (F-20, F-41). Bila penilai sejawat kurang dari
+ *   min_penilai, perilaku mengikuti config koat.sejawat.fallback_c6 (F-40): pada 'manajer_saja', nilai_mentah C6
+ *   diambil dari skor manajer saja dengan keterangan "Tanpa penilaian rekan (penilai: N, minimal M).";
+ *   pada 'kosong', nilai_mentah C6 menjadi NULL.
  */
 class KriteriaManualService
 {
@@ -162,17 +164,26 @@ class KriteriaManualService
 
             $agregatSejawat = $this->sejawat->agregatUntukPeriode($terkunci->karyawan_id, $terkunci->periode);
             $skorSejawat = $agregatSejawat['nilai'];
+            $jumlahPenilai = (int) $agregatSejawat['jumlah_penilai'];
+            $minPenilai = max(1, (int) config('koat.sejawat.min_penilai', 2));
+            $fallbackC6 = (string) config('koat.sejawat.fallback_c6', 'manajer_saja');
 
             $bobotSejawat = (float) config('koat.sejawat.bobot_sejawat_c6', 0.5);
             $bobotManajer = (float) config('koat.sejawat.bobot_manajer_c6', 0.5);
 
             if ($skorSejawat === null) {
-                $nilaiGabungan = null;
-                $keterangan = "Data penilai sejawat belum cukup ({$agregatSejawat['jumlah_penilai']} penilai); "
-                    ."skor catatan manajer {$skorManajerAngka}/5 ({$catatanManajer}).";
+                if ($fallbackC6 === 'manajer_saja') {
+                    $nilaiGabungan = $skorManajerAngka;
+                    $keterangan = "Tanpa penilaian rekan (penilai: {$jumlahPenilai}, minimal {$minPenilai}). "
+                        ."Skor catatan manajer {$skorManajerAngka}/5 ({$catatanManajer}).";
+                } else {
+                    $nilaiGabungan = null;
+                    $keterangan = "Data penilai sejawat belum cukup ({$jumlahPenilai} penilai); "
+                        ."skor catatan manajer {$skorManajerAngka}/5 ({$catatanManajer}).";
+                }
             } else {
                 $nilaiGabungan = round(($bobotSejawat * $skorSejawat) + ($bobotManajer * $skorManajerAngka), 4);
-                $keterangan = "Gabungan 50:50 = {$nilaiGabungan} (sejawat {$skorSejawat} dari {$agregatSejawat['jumlah_penilai']} penilai; "
+                $keterangan = "Gabungan 50:50 = {$nilaiGabungan} (sejawat {$skorSejawat} dari {$jumlahPenilai} penilai; "
                     ."manajer {$skorManajerAngka}/5: {$catatanManajer}).";
             }
 

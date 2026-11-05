@@ -28,20 +28,9 @@
                 <div>
                     <label for="putaran_ke" class="block text-xs font-medium text-stone-700">Putaran Dua Mingguan Ke-</label>
                     <select id="putaran_ke" name="putaran_ke" required class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-                        <option value="1">Putaran 1 (Minggu 1–2)</option>
-                        <option value="2">Putaran 2 (Minggu 3–4)</option>
+                        <option value="1" @selected((int) old('putaran_ke', $putaranBawaan ?? 1) === 1)>Putaran 1 (Hari 1–14)</option>
+                        <option value="2" @selected((int) old('putaran_ke', $putaranBawaan ?? 1) === 2)>Putaran 2 (Hari 15–Akhir Periode)</option>
                     </select>
-                </div>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="tanggal_mulai_putaran" class="block text-xs font-medium text-stone-700">Tanggal Mulai Putaran</label>
-                    <input id="tanggal_mulai_putaran" type="date" name="tanggal_mulai_putaran" required value="{{ old('tanggal_mulai_putaran', now()->startOfMonth()->toDateString()) }}" class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label for="tanggal_selesai_putaran" class="block text-xs font-medium text-stone-700">Tanggal Selesai Putaran</label>
-                    <input id="tanggal_selesai_putaran" type="date" name="tanggal_selesai_putaran" required value="{{ old('tanggal_selesai_putaran', now()->startOfMonth()->addDays(13)->toDateString()) }}" class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
                 </div>
             </div>
 

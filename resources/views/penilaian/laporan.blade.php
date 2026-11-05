@@ -60,7 +60,12 @@
                                             <td class="px-3 py-2 font-medium">{{ $h->karyawan?->nama }}</td>
                                             <td class="px-3 py-2 font-mono">{{ number_format((float) $h->skor_akhir, 4) }}</td>
                                             <td class="px-3 py-2">{{ str_replace('_', ' ', strtoupper($h->predikat)) }}</td>
-                                            <td class="px-3 py-2 text-xs text-stone-700">{{ $h->rekomendasi }}</td>
+                                            <td class="px-3 py-2 text-xs text-stone-700">
+                                                <div>{{ $h->rekomendasi }}</div>
+                                                @if (! empty($keteranganC6PerKaryawan[$h->karyawan_id]))
+                                                    <div class="mt-0.5 text-stone-500">{{ $keteranganC6PerKaryawan[$h->karyawan_id] }}</div>
+                                                @endif
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>

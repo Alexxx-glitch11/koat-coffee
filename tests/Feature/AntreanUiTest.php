@@ -155,7 +155,7 @@ class AntreanUiTest extends TestCase
 
         $this->travelTo(now()->addSeconds(75));
 
-        $this->post("/antrean/pengerjaan/{$kerja->id}/selesai")
+        $this->post("/antrean/pengerjaan/{$kerja->id}/selesai", ['karyawan_id' => $barista->id, 'pin' => $this->pinUji])
             ->assertRedirect('/antrean')
             ->assertSessionHas('sukses');
 
@@ -174,9 +174,9 @@ class AntreanUiTest extends TestCase
         $this->post('/antrean/klaim', ['karyawan_id' => $barista->id, 'pin' => $this->pinUji]);
         $kerja = PengerjaanPesanan::firstOrFail();
 
-        $this->post("/antrean/pengerjaan/{$kerja->id}/selesai");
+        $this->post("/antrean/pengerjaan/{$kerja->id}/selesai", ['karyawan_id' => $barista->id, 'pin' => $this->pinUji]);
 
-        $this->from('/antrean')->post("/antrean/pengerjaan/{$kerja->id}/selesai")
+        $this->from('/antrean')->post("/antrean/pengerjaan/{$kerja->id}/selesai", ['karyawan_id' => $barista->id, 'pin' => $this->pinUji])
             ->assertRedirect('/antrean')
             ->assertSessionHas('galat_kode', 'status_tidak_valid');
     }
@@ -189,7 +189,7 @@ class AntreanUiTest extends TestCase
         $this->post('/antrean/klaim', ['karyawan_id' => $barista->id, 'pin' => $this->pinUji]);
         $kerja = PengerjaanPesanan::firstOrFail();
 
-        $this->post("/antrean/pengerjaan/{$kerja->id}/lepas", ['alasan' => 'Mesin espresso perlu dibilas'])
+        $this->post("/antrean/pengerjaan/{$kerja->id}/lepas", ['karyawan_id' => $barista->id, 'pin' => $this->pinUji, 'alasan' => 'Mesin espresso perlu dibilas'])
             ->assertRedirect('/antrean')
             ->assertSessionHas('sukses');
 
@@ -206,7 +206,7 @@ class AntreanUiTest extends TestCase
         $this->post('/antrean/klaim', ['karyawan_id' => $barista->id, 'pin' => $this->pinUji]);
         $kerja = PengerjaanPesanan::firstOrFail();
 
-        $this->from('/antrean')->post("/antrean/pengerjaan/{$kerja->id}/lepas", ['alasan' => 'abc'])
+        $this->from('/antrean')->post("/antrean/pengerjaan/{$kerja->id}/lepas", ['karyawan_id' => $barista->id, 'pin' => $this->pinUji, 'alasan' => 'abc'])
             ->assertRedirect('/antrean')
             ->assertSessionHas('galat_kode', 'alasan_wajib');
 

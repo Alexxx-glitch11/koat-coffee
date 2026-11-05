@@ -5,26 +5,29 @@ namespace App\Http\Controllers;
 use App\Exceptions\AturanBisnisException;
 use App\Http\Requests\KlaimAntreanRequest;
 use App\Http\Requests\LepasAntreanRequest;
+use App\Http\Requests\SelesaiAntreanRequest;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\PengerjaanPesanan;
 use App\Models\Pesanan;
 use App\Services\AntreanService;
+use App\Services\PinService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
  * Layar kiosk antrean bar.
  *
- * Sesuai AGENTS.md bagian 1 dan AntreanService: layar ini dipakai bersama tanpa login/logout
- * per barista. Nama barista dipilih dari daftar yang absensinya terbuka, lalu klaim memakai PIN.
- * Selesai tidak meminta PIN lagi (keputusan final bagian 2).
+ * Layar ini dipakai bersama tanpa login/logout per barista. Setiap aksi barista (klaim, selesai,
+ * dan lepas di mode kiosk) wajib menyertakan nama (karyawan_id) dan PIN yang diverifikasi lewat
+ * PinService di luar transaksi pengubah status (F-30, F-31, F-39).
  */
 class AntreanController extends Controller
 {
-    public function __construct(private readonly AntreanService $antrean)
-    {
+    public function __construct(
+        private readonly AntreanService $antrean,
+        private readonly PinService $pin,
+    ) {
     }
 
     public function index(): View
@@ -72,19 +75,31 @@ class AntreanController extends Controller
         );
     }
 
-    public function selesai(PengerjaanPesanan $pengerjaan): RedirectResponse
+    public function selesai(SelesaiAntreanRequest $request, PengerjaanPesanan $pengerjaan): RedirectResponse
     {
-        // Pemilik pengerjaan dimuat segar pada permintaan ini (PIN hanya diminta saat klaim).
-        $barista = Karyawan::with('jabatan')->find($pengerjaan->barista_id);
+        $data = $request->validated();
 
-        if ($barista === null) {
+        $barista = Karyawan::with('jabatan')->find((int) $data['karyawan_id']);
+
+        if ($barista === null || ! $barista->is_active) {
             throw new AturanBisnisException(
                 AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
                 'Karyawan tidak ditemukan atau tidak aktif.'
             );
         }
 
-        $hasil = $this->antrean->selesai($barista, $pengerjaan);
+        if ((int) $barista->id !== (int) $pengerjaan->barista_id) {
+            throw new AturanBisnisException(
+                AturanBisnisException::BUKAN_PEMILIK_PENGERJAAN,
+                'Hanya pemilik pengerjaan yang boleh menyelesaikan pesanan ini.'
+            );
+        }
+
+        if (! $this->pin->verifikasi($barista, $data['pin'])) {
+            throw new AturanBisnisException(AturanBisnisException::PIN_SALAH, 'PIN salah.');
+        }
+
+        $hasil = $this->antrean->selesai($barista->fresh(), $pengerjaan);
         $kodePesanan = $hasil->pesanan?->kode ?? '#'.$hasil->pesanan_id;
 
         return redirect()->route('antrean.index')->with(
@@ -95,24 +110,52 @@ class AntreanController extends Controller
 
     public function lepas(LepasAntreanRequest $request, PengerjaanPesanan $pengerjaan): RedirectResponse
     {
-        // Bila manajer atau admin sedang login, mereka tercatat sebagai pelaku; di mode kiosk murni,
-        // pemilik pengerjaan yang melepas pesanannya sendiri.
+        $data = $request->validated();
         $penggunaLogin = $request->user();
+        $adalahPenyelia = $penggunaLogin instanceof Karyawan
+            && $penggunaLogin->punyaPeran(Jabatan::KODE_MANAJER, Jabatan::KODE_ADMIN);
 
-        if ($penggunaLogin instanceof Karyawan && $penggunaLogin->punyaPeran(Jabatan::KODE_MANAJER, Jabatan::KODE_ADMIN)) {
+        // Jalur (b): manajer atau admin yang sedang login boleh melepas pengerjaan sesuai AntreanService::lepas().
+        // Jalur (a): di luar itu, wajib karyawan_id + PIN dari formulir dan harus pemilik pengerjaan (F-31).
+        if ($adalahPenyelia && empty($data['karyawan_id']) && empty($data['pin'])) {
             $pelaku = Karyawan::with('jabatan')->find($penggunaLogin->id);
+
+            if ($pelaku === null || ! $pelaku->is_active) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                    'Karyawan tidak ditemukan atau tidak aktif.'
+                );
+            }
         } else {
-            $pelaku = Karyawan::with('jabatan')->find($pengerjaan->barista_id);
+            $pelaku = Karyawan::with('jabatan')->find((int) ($data['karyawan_id'] ?? 0));
+
+            if ($pelaku === null || ! $pelaku->is_active) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                    'Karyawan tidak ditemukan atau tidak aktif.'
+                );
+            }
+
+            if ((int) $pelaku->id !== (int) $pengerjaan->barista_id) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::BUKAN_PEMILIK_PENGERJAAN,
+                    'Hanya pemilik pengerjaan yang boleh melepas pesanan ini melalui PIN kiosk.'
+                );
+            }
+
+            $pin = (string) ($data['pin'] ?? '');
+            if ($pin === '') {
+                throw new AturanBisnisException(AturanBisnisException::PIN_TIDAK_VALID, 'PIN wajib diisi.');
+            }
+
+            if (! $this->pin->verifikasi($pelaku, $pin)) {
+                throw new AturanBisnisException(AturanBisnisException::PIN_SALAH, 'PIN salah.');
+            }
+
+            $pelaku = $pelaku->fresh();
         }
 
-        if ($pelaku === null) {
-            throw new AturanBisnisException(
-                AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
-                'Karyawan tidak ditemukan atau tidak aktif.'
-            );
-        }
-
-        $hasil = $this->antrean->lepas($pelaku, $pengerjaan, $request->validated('alasan'));
+        $hasil = $this->antrean->lepas($pelaku, $pengerjaan, $data['alasan']);
         $kodePesanan = $hasil->pesanan?->kode ?? '#'.$hasil->pesanan_id;
 
         return redirect()->route('antrean.index')->with(

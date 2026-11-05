@@ -80,8 +80,6 @@ try {
                 $dinilai,
                 $periode,
                 1,
-                Carbon::parse($periode->tanggal_mulai),
-                Carbon::parse($periode->tanggal_selesai),
                 [
                     'membantu_rekan' => 4,
                     'serah_terima_rapi' => 5,

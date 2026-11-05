@@ -78,9 +78,16 @@ return [
         // minimal sekian hari dalam rentang putaran 2 mingguan.
         'min_hari_shift_bersama' => (int) env('KOAT_SEJAWAT_MIN_HARI_SHIFT_BERSAMA', 5),
 
-        // Minimal 3 penilai unik agar skor sejawat dipakai; bila 5 atau lebih, tertinggi & terendah dibuang.
-        'min_penilai' => (int) env('KOAT_SEJAWAT_MIN_PENILAI', 3),
+        // F-21: minimal 2 penilai unik agar skor sejawat dipakai; bila 5 atau lebih, tertinggi & terendah dibuang.
+        'min_penilai' => (int) env('KOAT_SEJAWAT_MIN_PENILAI', 2),
+
+        // F-22 (SEMENTARA): kepada karyawan yang dinilai, rata-rata rekan hanya ditampilkan bila penilai >= angka ini.
+        'min_penilai_tampil' => (int) env('KOAT_SEJAWAT_MIN_PENILAI_TAMPIL', 3),
+
         'batas_penilai_buang_ekstrem' => (int) env('KOAT_SEJAWAT_BATAS_BUANG_EKSTREM', 5),
+
+        // F-40: perilaku C6 bila penilai sejawat < min_penilai: 'manajer_saja' (skor C6 = skor manajer) atau 'kosong' (NULL).
+        'fallback_c6' => (string) env('KOAT_SEJAWAT_FALLBACK_C6', 'manajer_saja'),
 
         // Bobot penggabungan C6 (Kerja Sama Tim): 50% sejawat + 50% penilaian/catatan manajer.
         'bobot_sejawat_c6' => (float) env('KOAT_SEJAWAT_BOBOT_C6', 0.5),

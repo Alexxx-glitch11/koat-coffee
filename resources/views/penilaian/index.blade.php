@@ -144,6 +144,9 @@
                                 Sejawat:
                                 @if ($sej && $sej['nilai'] !== null)
                                     <span class="font-semibold text-emerald-700">{{ $sej['keterangan'] }}</span>
+                                    @if (! empty($sej['anonimitas_terbatas']))
+                                        <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">anonimitas terbatas</span>
+                                    @endif
                                 @else
                                     <span class="text-amber-700">{{ $sej['keterangan'] ?? 'Belum ada penilaian sejawat' }}</span>
                                 @endif

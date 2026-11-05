@@ -41,6 +41,9 @@ class DashboardKinerjaController extends Controller
         $penilaianSendiri = null;
         $sejawatSendiri = null;
         $hasilPerJabatan = collect();
+        $daftarPenilaian = collect();
+        $sejawatPerKaryawan = [];
+        $keteranganC6PerKaryawan = [];
         $jabatanMap = Jabatan::whereIn('kode', [Jabatan::KODE_BARISTA, Jabatan::KODE_KASIR])
             ->get()
             ->keyBy('id');
@@ -54,6 +57,18 @@ class DashboardKinerjaController extends Controller
                     ->orderBy('karyawan_id')
                     ->get()
                     ->groupBy('jabatan_id');
+
+                $daftarPenilaian = Penilaian::with(['karyawan', 'jabatan', 'detail.kriteria'])
+                    ->where('periode_penilaian_id', $periodeAktif->id)
+                    ->orderBy('jabatan_id')
+                    ->orderBy('karyawan_id')
+                    ->get();
+
+                foreach ($daftarPenilaian as $p) {
+                    $sejawatPerKaryawan[$p->karyawan_id] = $this->sejawat->agregatUntukPeriode($p->karyawan_id, $periodeAktif);
+                    $detailC6 = $p->detail->first(fn ($d) => $d->kriteria?->kode === 'C6');
+                    $keteranganC6PerKaryawan[$p->karyawan_id] = $detailC6?->keterangan;
+                }
             } else {
                 $hasilSendiri = HasilDss::with(['jabatan'])
                     ->where('periode_penilaian_id', $periodeAktif->id)
@@ -78,6 +93,9 @@ class DashboardKinerjaController extends Controller
             'minKelompokPeringkat' => $minKelompokPeringkat,
             'jabatanMap' => $jabatanMap,
             'hasilPerJabatan' => $hasilPerJabatan,
+            'daftarPenilaian' => $daftarPenilaian,
+            'sejawatPerKaryawan' => $sejawatPerKaryawan,
+            'keteranganC6PerKaryawan' => $keteranganC6PerKaryawan,
             'hasilSendiri' => $hasilSendiri,
             'penilaianSendiri' => $penilaianSendiri,
             'sejawatSendiri' => $sejawatSendiri,

@@ -69,7 +69,12 @@
                                             <td class="px-3 py-2 font-medium">{{ $h->karyawan?->nama }}</td>
                                             <td class="px-3 py-2 font-mono">{{ number_format((float) $h->skor_akhir, 4) }}</td>
                                             <td class="px-3 py-2">{{ str_replace('_', ' ', strtoupper($h->predikat)) }}</td>
-                                            <td class="px-3 py-2 text-xs text-stone-700">{{ $h->rekomendasi }}</td>
+                                            <td class="px-3 py-2 text-xs text-stone-700">
+                                                <div>{{ $h->rekomendasi }}</div>
+                                                @if (! empty($keteranganC6PerKaryawan[$h->karyawan_id]))
+                                                    <div class="mt-0.5 text-stone-500">{{ $keteranganC6PerKaryawan[$h->karyawan_id] }}</div>
+                                                @endif
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -78,6 +83,37 @@
                     @endif
                 </section>
             @endforeach
+
+            @if (isset($daftarPenilaian) && $daftarPenilaian->isNotEmpty())
+                <section class="rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
+                    <h2 class="text-lg font-semibold">Ringkasan Penilaian Sejawat &amp; Kriteria C6</h2>
+                    <div class="mt-3 divide-y divide-stone-200 text-sm">
+                        @foreach ($daftarPenilaian as $p)
+                            @php
+                                $sej = $sejawatPerKaryawan[$p->karyawan_id] ?? null;
+                                $ketC6 = $keteranganC6PerKaryawan[$p->karyawan_id] ?? null;
+                            @endphp
+                            <div class="py-2 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="font-medium">{{ $p->karyawan?->nama }}</span>
+                                    <span class="text-xs text-stone-500">({{ $p->jabatan?->nama }})</span>
+                                </div>
+                                <div class="text-xs text-stone-700">
+                                    @if ($sej)
+                                        <span>{{ $sej['keterangan'] }}</span>
+                                        @if (! empty($sej['anonimitas_terbatas']))
+                                            <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">anonimitas terbatas</span>
+                                        @endif
+                                    @endif
+                                    @if ($ketC6)
+                                        <div class="text-stone-500">{{ $ketC6 }}</div>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
         </div>
     @else
         {{-- Tampilan Karyawan (Barista / Kasir): HANYA skor dan rincian milik sendiri --}}
@@ -122,12 +158,20 @@
                             </thead>
                             <tbody class="divide-y divide-stone-200">
                                 @foreach ($penilaianSendiri->detail->sortBy(fn ($d) => $d->kriteria?->kode) as $d)
+                                    @php
+                                        $sembunyikanRincianSejawatC6 = $d->kriteria?->kode === 'C6'
+                                            && $sejawatSendiri !== null
+                                            && $sejawatSendiri['nilai'] === null
+                                            && ! str_contains((string) $d->keterangan, 'Tanpa penilaian rekan');
+                                    @endphp
                                     <tr>
                                         <td class="px-3 py-2 font-semibold">{{ $d->kriteria?->kode }}</td>
                                         <td class="px-3 py-2">{{ $d->kriteria?->nama }}</td>
                                         <td class="px-3 py-2 font-mono">{{ $d->nilai_mentah !== null ? number_format((float) $d->nilai_mentah, 2) : '-' }}</td>
                                         <td class="px-3 py-2 font-mono">{{ $d->nilai_normalisasi !== null ? number_format((float) $d->nilai_normalisasi, 4) : '-' }}</td>
-                                        <td class="px-3 py-2 text-xs text-stone-600">{{ $d->keterangan }}</td>
+                                        <td class="px-3 py-2 text-xs text-stone-600">
+                                            {{ $sembunyikanRincianSejawatC6 ? 'Penilaian rekan belum cukup untuk ditampilkan' : $d->keterangan }}
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>

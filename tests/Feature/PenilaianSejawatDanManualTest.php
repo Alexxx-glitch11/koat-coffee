@@ -92,14 +92,14 @@ class PenilaianSejawatDanManualTest extends TestCase
 
         $this->harapkanAturanBisnis(
             AturanBisnisException::SHIFT_BERSAMA_TIDAK_CUKUP,
-            fn () => $this->sejawat->kirim($penilai, $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(4))
+            fn () => $this->sejawat->kirim($penilai, $dinilai, $this->periode, 1, $this->skorSeragam(4))
         );
 
         // Tambah hari ke-5 -> tepat 5 hari berhasil
         $this->buatShiftBersama($penilai, $dinilai, 5, 1);
         $this->assertSame(5, $this->sejawat->hitungHariShiftBersama($penilai->id, $dinilai->id, $dari, $sampai));
 
-        $catatan = $this->sejawat->kirim($penilai, $dinilai, $this->periode, 1, $dari, $sampai, [
+        $catatan = $this->sejawat->kirim($penilai, $dinilai, $this->periode, 1, [
             'membantu_rekan' => 5,
             'serah_terima_rapi' => 4,
             'komunikatif' => 4,
@@ -116,35 +116,30 @@ class PenilaianSejawatDanManualTest extends TestCase
     {
         $a = $this->buatKaryawan('barista');
         $b = $this->buatKaryawan('barista');
-        $dari = Carbon::parse('2026-10-01');
-        $sampai = Carbon::parse('2026-10-14');
 
         $this->harapkanAturanBisnis(
             AturanBisnisException::MENILAI_DIRI_SENDIRI,
-            fn () => $this->sejawat->kirim($a, $a, $this->periode, 1, $dari, $sampai, $this->skorSeragam(5))
+            fn () => $this->sejawat->kirim($a, $a, $this->periode, 1, $this->skorSeragam(5))
         );
 
         $this->buatShiftBersama($a, $b, 5, 1);
-        $this->sejawat->kirim($a, $b, $this->periode, 1, $dari, $sampai, $this->skorSeragam(4));
+        $this->sejawat->kirim($a, $b, $this->periode, 1, $this->skorSeragam(4));
 
         // Kiriman kedua pada putaran yang sama ditolak
         $this->harapkanAturanBisnis(
             AturanBisnisException::PENILAIAN_SEJAWAT_SUDAH_ADA,
-            fn () => $this->sejawat->kirim($a, $b, $this->periode, 1, $dari, $sampai, $this->skorSeragam(5))
+            fn () => $this->sejawat->kirim($a, $b, $this->periode, 1, $this->skorSeragam(5))
         );
 
         // Putaran ke-2 (2 minggu berikutnya) dengan 5 shift bersama baru diperbolehkan
-        $dari2 = Carbon::parse('2026-10-15');
-        $sampai2 = Carbon::parse('2026-10-28');
         $this->buatShiftBersama($a, $b, 5, 15);
-        $this->sejawat->kirim($a, $b, $this->periode, 2, $dari2, $sampai2, $this->skorSeragam(2));
+        $this->sejawat->kirim($a, $b, $this->periode, 2, $this->skorSeragam(2));
     }
 
     public function test_agregat_batas_3_penilai_4_penilai_dan_5_penilai_dengan_pembuangan_ekstrem(): void
     {
+        config(['koat.sejawat.min_penilai' => 3]);
         $dinilai = $this->buatKaryawan('barista');
-        $dari = Carbon::parse('2026-10-01');
-        $sampai = Carbon::parse('2026-10-14');
 
         $penilai = [];
         for ($i = 1; $i <= 5; $i++) {
@@ -154,29 +149,29 @@ class PenilaianSejawatDanManualTest extends TestCase
         }
 
         // Baru 2 penilai -> NULL
-        $this->sejawat->kirim($penilai[1], $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(1));
-        $this->sejawat->kirim($penilai[2], $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(3));
+        $this->sejawat->kirim($penilai[1], $dinilai, $this->periode, 1, $this->skorSeragam(1));
+        $this->sejawat->kirim($penilai[2], $dinilai, $this->periode, 1, $this->skorSeragam(3));
 
         $agregat2 = $this->sejawat->agregatUntukPeriode($dinilai->id, $this->periode);
         $this->assertNull($agregat2['nilai']);
         $this->assertSame(2, $agregat2['jumlah_penilai']);
 
         // Tepat 3 penilai (skor 1, 3, 5) -> rata-rata = 3.0 tanpa pembuangan ekstrem
-        $this->sejawat->kirim($penilai[3], $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(5));
+        $this->sejawat->kirim($penilai[3], $dinilai, $this->periode, 1, $this->skorSeragam(5));
         $agregat3 = $this->sejawat->agregatUntukPeriode($dinilai->id, $this->periode);
         $this->assertEqualsWithDelta(3.0, (float) $agregat3['nilai'], 0.0001);
         $this->assertSame(3, $agregat3['jumlah_penilai']);
         $this->assertFalse($agregat3['dibuang_ekstrem']);
 
         // 4 penilai (skor 1, 3, 5, 5) -> rata-rata = 14/4 = 3.5 tanpa pembuangan ekstrem
-        $this->sejawat->kirim($penilai[4], $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(5));
+        $this->sejawat->kirim($penilai[4], $dinilai, $this->periode, 1, $this->skorSeragam(5));
         $agregat4 = $this->sejawat->agregatUntukPeriode($dinilai->id, $this->periode);
         $this->assertEqualsWithDelta(3.5, (float) $agregat4['nilai'], 0.0001);
         $this->assertSame(4, $agregat4['jumlah_penilai']);
         $this->assertFalse($agregat4['dibuang_ekstrem']);
 
         // Tepat 5 penilai (skor 1, 3, 5, 5, 4) -> terendah (1) dan tertinggi (5) dibuang, sisa (3, 4, 5) rata-rata = 4.0
-        $this->sejawat->kirim($penilai[5], $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(4));
+        $this->sejawat->kirim($penilai[5], $dinilai, $this->periode, 1, $this->skorSeragam(4));
         $agregat5 = $this->sejawat->agregatUntukPeriode($dinilai->id, $this->periode);
         $this->assertEqualsWithDelta(4.0, (float) $agregat5['nilai'], 0.0001);
         $this->assertSame(5, $agregat5['jumlah_penilai']);
@@ -188,11 +183,9 @@ class PenilaianSejawatDanManualTest extends TestCase
         $dinilai = $this->buatKaryawan('barista');
         $rekanLain = $this->buatKaryawan('barista');
         $admin = $this->buatKaryawan('admin');
-        $dari = Carbon::parse('2026-10-01');
-        $sampai = Carbon::parse('2026-10-14');
 
         $this->buatShiftBersama($rekanLain, $dinilai, 5, 1);
-        $this->sejawat->kirim($rekanLain, $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(4));
+        $this->sejawat->kirim($rekanLain, $dinilai, $this->periode, 1, $this->skorSeragam(4));
 
         // Kurang dari 3 penilai -> karyawan tidak bisa melihat skor
         $lihat = $this->sejawat->lihatUntukKaryawan($dinilai, $dinilai, $this->periode);
@@ -219,8 +212,6 @@ class PenilaianSejawatDanManualTest extends TestCase
     {
         $manajer = $this->buatKaryawan('manajer');
         $dinilai = $this->buatKaryawan('barista');
-        $dari = Carbon::parse('2026-10-01');
-        $sampai = Carbon::parse('2026-10-14');
 
         // Catat kejadian perilaku oleh manajer
         $kejadian = $this->manual->catatKejadian(
@@ -238,7 +229,7 @@ class PenilaianSejawatDanManualTest extends TestCase
         for ($i = 1; $i <= 3; $i++) {
             $p = $this->buatKaryawan('barista');
             $this->buatShiftBersama($p, $dinilai, 5, 1);
-            $this->sejawat->kirim($p, $dinilai, $this->periode, 1, $dari, $sampai, $this->skorSeragam(4));
+            $this->sejawat->kirim($p, $dinilai, $this->periode, 1, $this->skorSeragam(4));
         }
 
         $penilaian = Penilaian::create([

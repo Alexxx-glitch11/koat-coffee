@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AturanBisnisException;
+use App\Http\Requests\KirimSejawatRequest;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\PeriodePenilaian;
@@ -10,12 +11,11 @@ use App\Services\PenilaianSejawatService;
 use App\Services\PinService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
  * Form penilaian sejawat (bisa dipakai dari perangkat kafe dengan PIN maupun saat login)
- * serta halaman audit rincian sejawat khusus admin (D11).
+ * serta halaman audit rincian sejawat khusus admin.
  */
 class SejawatKioskController extends Controller
 {
@@ -31,6 +31,11 @@ class SejawatKioskController extends Controller
             ->orderByDesc('tanggal_mulai')
             ->get();
 
+        $periodeBawaan = $daftarPeriode->first();
+        $putaranBawaan = $periodeBawaan !== null
+            ? $this->sejawat->putaranTerakhirDimulai($periodeBawaan)
+            : 1;
+
         $staf = Karyawan::with('jabatan')
             ->where('is_active', true)
             ->whereHas('jabatan', fn ($q) => $q->whereIn('kode', [
@@ -43,23 +48,15 @@ class SejawatKioskController extends Controller
 
         return view('sejawat.index', [
             'daftarPeriode' => $daftarPeriode,
+            'putaranBawaan' => $putaranBawaan,
             'staf' => $staf,
             'pertanyaan' => (array) config('koat.sejawat.pertanyaan'),
         ]);
     }
 
-    public function kirim(Request $request): RedirectResponse
+    public function kirim(KirimSejawatRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'periode_penilaian_id' => ['required', 'integer'],
-            'putaran_ke' => ['required', 'integer', 'min:1', 'max:4'],
-            'tanggal_mulai_putaran' => ['required', 'date_format:Y-m-d'],
-            'tanggal_selesai_putaran' => ['required', 'date_format:Y-m-d', 'after_or_equal:tanggal_mulai_putaran'],
-            'penilai_id' => ['required', 'integer'],
-            'dinilai_id' => ['required', 'integer'],
-            'skor' => ['required', 'array'],
-            'pin' => ['nullable', 'string', 'max:16'],
-        ]);
+        $data = $request->validated();
 
         $periode = PeriodePenilaian::findOrFail((int) $data['periode_penilaian_id']);
         $penilai = Karyawan::with('jabatan')->findOrFail((int) $data['penilai_id']);
@@ -84,8 +81,6 @@ class SejawatKioskController extends Controller
             $dinilai,
             $periode,
             (int) $data['putaran_ke'],
-            Carbon::parse($data['tanggal_mulai_putaran']),
-            Carbon::parse($data['tanggal_selesai_putaran']),
             $data['skor']
         );
 

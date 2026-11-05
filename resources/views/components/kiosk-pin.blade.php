@@ -4,6 +4,7 @@
     // URL tujuan form (POST). Pemanggil menentukan tindakannya: absen masuk, pulang, ambil pesanan, dan sebagainya.
     'aksi',
     'tombol' => 'Lanjut',
+    'terpilihId' => null,
 ])
 
 {{--
@@ -19,10 +20,16 @@
         <select id="kiosk-karyawan" name="karyawan_id" required class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-base font-medium text-stone-900 focus:border-orange-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-orange-600">
             <option value="">-- Pilih nama Anda --</option>
             @foreach ($karyawan as $k)
-                <option value="{{ $k->id }}" @selected((string) old('karyawan_id') === (string) $k->id)>{{ $k->nama }}</option>
+                <option value="{{ $k->id }}" @selected((string) old('karyawan_id', $terpilihId) === (string) $k->id)>{{ $k->nama }}</option>
             @endforeach
         </select>
     </div>
+
+    @if (isset($slot) && trim((string) $slot) !== '')
+        <div>
+            {{ $slot }}
+        </div>
+    @endif
 
     <div>
         <label for="kiosk-pin" class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">PIN Keamanan</label>

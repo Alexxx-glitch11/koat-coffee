@@ -144,24 +144,58 @@
                                 @endforeach
                             </ul>
 
-                            {{-- Tombol Selesai --}}
-                            <form method="POST" action="{{ route('antrean.selesai', $p) }}" class="mt-3">
-                                @csrf
-                                <button type="submit" class="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500">
-                                    Selesai Pengerjaan &check;
-                                </button>
-                            </form>
+                            @php
+                                $daftarBaristaPengerjaan = collect([$p->barista])->filter()->merge($baristaSiap)->unique('id')->values();
+                                $penyeliaLogin = auth()->check() && auth()->user()->punyaPeran('manajer', 'admin');
+                            @endphp
 
-                            {{-- Tombol Lepas dengan Alasan --}}
-                            <form method="POST" action="{{ route('antrean.lepas', $p) }}" class="mt-2 flex gap-1.5">
-                                @csrf
-                                <input name="alasan" type="text" required minlength="5" maxlength="500"
-                                       placeholder="Alasan lepas (min. 5 huruf)"
-                                       class="flex-1 rounded-lg border border-stone-300 px-2.5 py-1 text-xs focus:border-amber-600 focus:outline-none">
-                                <button type="submit" class="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-500 transition">
-                                    Lepas
-                                </button>
-                            </form>
+                            <div x-data="{ modePin: null }" class="mt-3 space-y-2">
+                                <div class="flex gap-2">
+                                    <button type="button"
+                                            x-on:click="modePin = (modePin === 'selesai' ? null : 'selesai')"
+                                            class="flex-1 rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500">
+                                        Selesai Pengerjaan &check;
+                                    </button>
+                                    <button type="button"
+                                            x-on:click="modePin = (modePin === 'lepas' ? null : 'lepas')"
+                                            class="rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-amber-500">
+                                        Lepas
+                                    </button>
+                                </div>
+
+                                {{-- Panel Selesai dengan komponen PIN Kiosk yang sama dengan Klaim (F-39) --}}
+                                <div x-show="modePin === 'selesai'" x-cloak class="rounded-xl border border-emerald-200 bg-white p-3">
+                                    <x-kiosk-pin :karyawan="$daftarBaristaPengerjaan"
+                                                 :terpilihId="$p->barista_id"
+                                                 :aksi="route('antrean.selesai', $p)"
+                                                 tombol="Konfirmasi Selesai" />
+                                </div>
+
+                                {{-- Panel Lepas dengan komponen PIN Kiosk yang sama dengan Klaim (F-31) --}}
+                                <div x-show="modePin === 'lepas'" x-cloak class="rounded-xl border border-amber-200 bg-white p-3 space-y-3">
+                                    <x-kiosk-pin :karyawan="$daftarBaristaPengerjaan"
+                                                 :terpilihId="$p->barista_id"
+                                                 :aksi="route('antrean.lepas', $p)"
+                                                 tombol="Konfirmasi Lepas">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">Alasan Lepas</label>
+                                        <input name="alasan" type="text" required minlength="5" maxlength="500"
+                                               placeholder="Alasan lepas (min. 5 huruf)"
+                                               class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs focus:border-orange-600 focus:bg-white focus:outline-none">
+                                    </x-kiosk-pin>
+
+                                    @if ($penyeliaLogin)
+                                        <form method="POST" action="{{ route('antrean.lepas', $p) }}" class="border-t border-stone-200 pt-2 flex gap-1.5">
+                                            @csrf
+                                            <input name="alasan" type="text" required minlength="5" maxlength="500"
+                                                   placeholder="Alasan lepas penyelia (min. 5 huruf)"
+                                                   class="flex-1 rounded-lg border border-stone-300 px-2.5 py-1 text-xs">
+                                            <button type="submit" class="rounded-lg bg-stone-800 px-3 py-1 text-xs font-bold text-white hover:bg-stone-700">
+                                                Lepas (Penyelia)
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
                         </article>
                     @empty
                         <p class="text-center text-sm text-stone-400 py-8">Belum ada pesanan yang sedang diproses.</p>

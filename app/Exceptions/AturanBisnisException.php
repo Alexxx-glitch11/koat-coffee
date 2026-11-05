@@ -60,6 +60,9 @@ class AturanBisnisException extends RuntimeException
     public const SHIFT_BERSAMA_TIDAK_CUKUP = 'shift_bersama_tidak_cukup';
     public const PENILAIAN_SEJAWAT_SUDAH_ADA = 'penilaian_sejawat_sudah_ada';
     public const SKOR_TIDAK_VALID = 'skor_tidak_valid';
+    public const PUTARAN_TIDAK_VALID = 'putaran_tidak_valid';
+    public const PUTARAN_BELUM_DIMULAI = 'putaran_belum_dimulai';
+    public const PERIODE_TERTUTUP = 'periode_tertutup';
 
     public const BOBOT_TIDAK_VALID = 'bobot_tidak_valid';
     public const PERIODE_SUDAH_FINAL = 'periode_sudah_final';

@@ -107,52 +107,58 @@
         @endif
     </div>
 
-    {{-- Daftar Pengajuan Izin & Keputusan Admin/Manajer --}}
-    <section class="mt-6 rounded bg-white p-4 shadow">
-        <h2 class="mb-3 text-lg font-semibold">Daftar Pengajuan Izin Pulang Awal</h2>
+    {{-- R13A-2 (P3): Tamu tanpa login tidak menerima daftar pengajuan izin sama sekali --}}
+    @auth
+        <section class="mt-6 rounded bg-white p-4 shadow">
+            <h2 class="mb-3 text-lg font-semibold">Daftar Pengajuan Izin Pulang Awal</h2>
 
-        @forelse ($daftarIzin as $item)
-            <article class="mb-3 rounded border p-3 text-sm">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <strong>{{ $item->karyawan?->nama }}</strong> &middot;
-                        Jadwal {{ $item->jadwalKerja?->tanggal?->format('Y-m-d') }}
-                        ({{ $item->jadwalKerja?->shift?->nama }}) &middot;
-                        Kategori: <strong>{{ $item->kategori_alasan }}</strong>
-                        @if ($item->retroaktif)
-                            <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">Retroaktif</span>
-                        @endif
+            @forelse ($daftarIzin as $item)
+                <article class="mb-3 rounded border p-3 text-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <strong>{{ $item->karyawan?->nama }}</strong> &middot;
+                            Jadwal {{ $item->jadwalKerja?->tanggal?->format('Y-m-d') }}
+                            ({{ $item->jadwalKerja?->shift?->nama }}) &middot;
+                            Kategori: <strong>{{ $item->kategori_alasan }}</strong>
+                            @if ($item->retroaktif)
+                                <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">Retroaktif</span>
+                            @endif
+                        </div>
+                        <span class="rounded bg-stone-200 px-2 py-0.5 text-xs uppercase">{{ $item->status }}</span>
                     </div>
-                    <span class="rounded bg-stone-200 px-2 py-0.5 text-xs uppercase">{{ $item->status }}</span>
-                </div>
 
-                @if ($item->keterangan)
-                    <p class="mt-1 text-xs text-stone-600">Keterangan: {{ $item->keterangan }}</p>
-                @endif
+                    @if ($item->keterangan && ($adalahPenyelia || (int) auth()->id() === (int) $item->karyawan_id))
+                        <p class="mt-1 text-xs text-stone-600">Keterangan: {{ $item->keterangan }}</p>
+                    @endif
 
-                @if ($adalahPenyelia && $item->status === \App\Models\IzinPulangAwal::STATUS_MENUNGGU)
-                    <div class="mt-3 flex flex-wrap items-center gap-3">
-                        <form method="POST" action="{{ route('izin.setujui', $item) }}">
-                            @csrf
-                            <button type="submit" class="rounded bg-green-700 px-3 py-1 text-xs text-white hover:bg-green-600">
-                                Setujui
-                            </button>
-                        </form>
+                    @if ($item->penyetuju)
+                        <p class="mt-1 text-xs text-stone-500">Diproses oleh: {{ $item->penyetuju->nama }}</p>
+                    @endif
 
-                        <form method="POST" action="{{ route('izin.tolak', $item) }}" class="flex flex-1 gap-2">
-                            @csrf
-                            <input name="alasan" type="text" required minlength="5"
-                                   placeholder="Alasan penolakan (min. 5 karakter, tanpa diagnosis)"
-                                   class="flex-1 rounded border px-2 py-1 text-xs">
-                            <button type="submit" class="rounded bg-red-700 px-3 py-1 text-xs text-white hover:bg-red-600">
-                                Tolak
-                            </button>
-                        </form>
-                    </div>
-                @endif
-            </article>
-        @empty
-            <p class="text-sm text-stone-600">Belum ada pengajuan izin pulang awal.</p>
-        @endforelse
-    </section>
+                    @if ($adalahPenyelia && $item->status === \App\Models\IzinPulangAwal::STATUS_MENUNGGU)
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <form method="POST" action="{{ route('izin.setujui', $item) }}">
+                                @csrf
+                                <button type="submit" class="rounded bg-green-700 px-3 py-1 text-xs text-white hover:bg-green-600">
+                                    Setujui
+                                </button>
+                            </form>
+
+                            <form method="POST" action="{{ route('izin.tolak', $item) }}" class="flex flex-1 gap-2">
+                                @csrf
+                                <input name="alasan" type="text" required minlength="5"
+                                       placeholder="Alasan penolakan (min. 5 karakter, tanpa diagnosis)"
+                                       class="flex-1 rounded border px-2 py-1 text-xs">
+                                <button type="submit" class="rounded bg-red-700 px-3 py-1 text-xs text-white hover:bg-red-600">
+                                    Tolak
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+                </article>
+            @empty
+                <p class="text-sm text-stone-600">Belum ada pengajuan izin pulang awal.</p>
+            @endforelse
+        </section>
+    @endauth
 @endsection

@@ -35,26 +35,35 @@ class IzinPulangAwalController extends Controller
 
         $batasTanggal = now()->subDays(max(0, (int) config('koat.izin.maks_retroaktif_hari')))->toDateString();
 
-        // Jadwal yang sudah absen masuk dalam rentang retroaktif yang diizinkan, untuk pengajuan kiosk/karyawan.
-        $jadwalBisaAjukan = JadwalKerja::with(['karyawan', 'shift', 'absensi'])
+        // Jadwal yang sudah absen masuk dalam rentang retroaktif yang diizinkan, hanya memuat
+        // kolom yang dibutuhkan untuk pilihan formulir (nama, tanggal, shift) sesuai R13A-2.
+        $jadwalBisaAjukan = JadwalKerja::with(['karyawan:id,nama', 'shift:id,nama'])
             ->whereHas('absensi')
             ->whereDate('tanggal', '>=', $batasTanggal)
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
-            ->get();
+            ->get(['id', 'karyawan_id', 'shift_id', 'tanggal']);
 
         $pengguna = $request->user();
         $adalahPenyelia = $pengguna instanceof Karyawan
             && $pengguna->punyaPeran(Jabatan::KODE_ADMIN, Jabatan::KODE_MANAJER);
 
-        $daftarIzinQuery = IzinPulangAwal::with(['karyawan', 'jadwalKerja.shift', 'penyetuju'])
-            ->orderByDesc('id');
-
-        if (! $adalahPenyelia && $pengguna instanceof Karyawan) {
-            $daftarIzinQuery->where('karyawan_id', $pengguna->id);
+        // R13A-2 (P3): tamu tanpa login tidak menerima daftar pengajuan izin sama sekali;
+        // karyawan login hanya melihat pengajuan miliknya; admin dan manajer melihat semuanya.
+        if (! $pengguna instanceof Karyawan) {
+            $daftarIzin = collect();
+        } elseif ($adalahPenyelia) {
+            $daftarIzin = IzinPulangAwal::with(['karyawan', 'jadwalKerja.shift', 'penyetuju'])
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get();
+        } else {
+            $daftarIzin = IzinPulangAwal::with(['karyawan', 'jadwalKerja.shift', 'penyetuju'])
+                ->where('karyawan_id', $pengguna->id)
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get();
         }
-
-        $daftarIzin = $daftarIzinQuery->limit(50)->get();
 
         $ringkasanBulanan = [];
         if ($adalahPenyelia) {
