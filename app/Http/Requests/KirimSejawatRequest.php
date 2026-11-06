@@ -28,7 +28,7 @@ class KirimSejawatRequest extends FormRequest
             'penilai_id' => ['required', 'integer'],
             'dinilai_id' => ['required', 'integer'],
             'skor' => ['required', 'array'],
-            'pin' => ['nullable', 'string', 'max:16'],
+            'pin' => ['required', 'string', 'max:16'],
         ];
     }
 
@@ -40,6 +40,8 @@ class KirimSejawatRequest extends FormRequest
             'penilai_id.required' => 'Pilih nama penilai.',
             'dinilai_id.required' => 'Pilih rekan yang dinilai.',
             'skor.required' => 'Seluruh butir pertanyaan wajib diisi.',
+            // F-30: PIN penilai selalu wajib, termasuk saat pengguna sedang login.
+            'pin.required' => 'PIN wajib diisi.',
         ];
     }
 }

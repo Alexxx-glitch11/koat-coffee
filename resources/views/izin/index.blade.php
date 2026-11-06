@@ -59,9 +59,9 @@
                 </div>
 
                 <div>
-                    <label for="pin" class="block font-medium">PIN Karyawan (wajib di layar bersama / kiosk)</label>
+                    <label for="pin" class="block font-medium">PIN Pemilik Jadwal (wajib)</label>
                     <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8"
-                           placeholder="Masukkan PIN 4-6 digit"
+                           placeholder="Masukkan PIN 4-6 digit" required autocomplete="off"
                            class="mt-1 w-full rounded border px-3 py-2">
                 </div>
 

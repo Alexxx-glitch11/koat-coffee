@@ -100,9 +100,9 @@ class IzinPulangAwalController extends Controller
     }
 
     /**
-     * Pengajuan izin pulang awal. Bila dipanggil lewat kiosk (dengan PIN), PIN diverifikasi di luar
-     * transaksi lebih dulu; bila dipanggil oleh pengguna yang sedang login untuk jadwalnya sendiri,
-     * langsung diteruskan ke IzinPulangAwalService::ajukan().
+     * Pengajuan izin pulang awal. PIN pemilik jadwal selalu diverifikasi di luar transaksi lebih dulu
+     * (F-30), baik lewat kiosk maupun saat pengguna sedang login, lalu diteruskan ke
+     * IzinPulangAwalService::ajukan().
      */
     public function ajukan(Request $request): RedirectResponse
     {
@@ -110,29 +110,22 @@ class IzinPulangAwalController extends Controller
             'jadwal_kerja_id' => ['required', 'integer'],
             'kategori' => ['required', 'string', 'max:30'],
             'keterangan' => ['nullable', 'string', 'max:250'],
-            'pin' => ['nullable', 'string', 'max:16'],
+            'pin' => ['required', 'string', 'max:16'],
         ], [
             'jadwal_kerja_id.required' => 'Pilih jadwal kerja.',
             'kategori.required' => 'Pilih kategori alasan izin.',
+            'pin.required' => 'PIN wajib diisi.',
         ]);
 
         $jadwal = JadwalKerja::with('karyawan.jabatan')->findOrFail((int) $data['jadwal_kerja_id']);
-        $penggunaLogin = $request->user();
 
-        if ($penggunaLogin instanceof Karyawan && $penggunaLogin->id === $jadwal->karyawan_id && empty($data['pin'])) {
-            $pemohon = Karyawan::with('jabatan')->findOrFail($penggunaLogin->id);
-        } else {
-            $pin = (string) ($data['pin'] ?? '');
-            if ($pin === '') {
-                throw new AturanBisnisException(AturanBisnisException::PIN_TIDAK_VALID, 'PIN wajib diisi untuk pengajuan melalui layar bersama.');
-            }
-
-            $pemohon = Karyawan::with('jabatan')->findOrFail($jadwal->karyawan_id);
-            if (! $this->pin->verifikasi($pemohon, $pin)) {
-                throw new AturanBisnisException(AturanBisnisException::PIN_SALAH, 'PIN salah.');
-            }
-            $pemohon = $pemohon->fresh();
+        // F-30: PIN pemilik jadwal SELALU diverifikasi di luar transaksi, juga saat pengguna sedang login.
+        // Sesi login di PC kasir bersama bukan bukti bahwa pemilik jadwal sedang di depan layar.
+        $pemohon = Karyawan::with('jabatan')->findOrFail($jadwal->karyawan_id);
+        if (! $this->pin->verifikasi($pemohon, (string) $data['pin'])) {
+            throw new AturanBisnisException(AturanBisnisException::PIN_SALAH, 'PIN salah.');
         }
+        $pemohon = $pemohon->fresh();
 
         $this->izin->ajukan($pemohon, $jadwal, $data['kategori'], $data['keterangan'] ?? null);
 

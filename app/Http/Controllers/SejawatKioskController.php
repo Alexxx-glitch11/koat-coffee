@@ -62,19 +62,12 @@ class SejawatKioskController extends Controller
         $penilai = Karyawan::with('jabatan')->findOrFail((int) $data['penilai_id']);
         $dinilai = Karyawan::with('jabatan')->findOrFail((int) $data['dinilai_id']);
 
-        $penggunaLogin = $request->user();
-        if ($penggunaLogin instanceof Karyawan && $penggunaLogin->id === $penilai->id && empty($data['pin'])) {
-            $penilaiSegar = $penilai;
-        } else {
-            $pin = (string) ($data['pin'] ?? '');
-            if ($pin === '') {
-                throw new AturanBisnisException(AturanBisnisException::PIN_TIDAK_VALID, 'PIN wajib diisi.');
-            }
-            if (! $this->pin->verifikasi($penilai, $pin)) {
-                throw new AturanBisnisException(AturanBisnisException::PIN_SALAH, 'PIN salah.');
-            }
-            $penilaiSegar = $penilai->fresh();
+        // F-30: PIN penilai SELALU diverifikasi di luar transaksi, juga saat pengguna sedang login.
+        // Sesi login di PC kasir bersama bukan bukti bahwa penilai yang dipilih sedang di depan layar.
+        if (! $this->pin->verifikasi($penilai, (string) $data['pin'])) {
+            throw new AturanBisnisException(AturanBisnisException::PIN_SALAH, 'PIN salah.');
         }
+        $penilaiSegar = $penilai->fresh();
 
         $this->sejawat->kirim(
             $penilaiSegar,

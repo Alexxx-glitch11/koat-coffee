@@ -56,8 +56,8 @@
                 </div>
 
                 <div>
-                    <label for="pin" class="block text-xs font-medium text-stone-700">PIN Anda (Kiosk)</label>
-                    <input id="pin" type="password" inputmode="numeric" maxlength="6" name="pin" placeholder="6 digit PIN" class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
+                    <label for="pin" class="block text-xs font-medium text-stone-700">PIN Penilai (wajib)</label>
+                    <input id="pin" type="password" inputmode="numeric" maxlength="6" name="pin" placeholder="6 digit PIN" required autocomplete="off" class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
                 </div>
             </div>
 
