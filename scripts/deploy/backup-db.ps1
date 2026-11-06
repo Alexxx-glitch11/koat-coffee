@@ -5,13 +5,37 @@ param(
     [int]$DbPort = 3306,
     [string]$DbUser = "root",
     [string]$DbPassword = "",
-    [string]$MysqlBinDir = ""
+    [string]$MysqlBinDir = "",
+    [switch]$LewatiBilaHariIniAda,
+    [int]$HapusLebihDariHari = 30
 )
 
 $ErrorActionPreference = "Stop"
 
 if (-not (Test-Path -LiteralPath $FolderTujuan)) {
     New-Item -ItemType Directory -Path $FolderTujuan -Force | Out-Null
+}
+
+# Retensi: hapus hanya berkas yang cocok dengan pola nama backup (${Database}_YYYYMMDD_HHMMSS.sql)
+# di dalam folder backup yang usianya melebihi $HapusLebihDariHari hari.
+$polaNamaBackup = "^$([regex]::Escape($Database))_\d{8}_\d{6}\.sql$"
+if ($HapusLebihDariHari -gt 0) {
+    $batasWaktu = (Get-Date).AddDays(-$HapusLebihDariHari)
+    Get-ChildItem -LiteralPath $FolderTujuan -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match $polaNamaBackup -and $_.LastWriteTime -lt $batasWaktu } |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+}
+
+$tanggalHariIni = Get-Date -Format "yyyyMMdd"
+$polaHariIni = "^$([regex]::Escape($Database))_${tanggalHariIni}_\d{6}\.sql$"
+if ($LewatiBilaHariIniAda) {
+    $sudahAdaHariIni = Get-ChildItem -LiteralPath $FolderTujuan -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match $polaHariIni -and $_.Length -ge 512 } |
+        Select-Object -First 1
+    if ($null -ne $sudahAdaHariIni) {
+        Write-Output "BACKUP_SKIP: $($sudahAdaHariIni.FullName) sudah ada untuk hari ini."
+        exit 0
+    }
 }
 
 if ([string]::IsNullOrWhiteSpace($MysqlBinDir)) {
@@ -39,18 +63,25 @@ $argumen = @(
     "--single-transaction",
     "--routines",
     "--triggers",
-    "--default-character-set=utf8mb4"
+    "--default-character-set=utf8mb4",
+    "--result-file=$berkasBackup",
+    $Database
 )
 
-if (-not [string]::IsNullOrEmpty($DbPassword)) {
-    $argumen += "--password=$DbPassword"
+# Kata sandi MySQL dikirim lewat variabel lingkungan MYSQL_PWD, bukan argumen baris perintah.
+$mysqlPwdLama = $env:MYSQL_PWD
+try {
+    if (-not [string]::IsNullOrEmpty($DbPassword)) {
+        $env:MYSQL_PWD = $DbPassword
+    }
+    & $mysqldumpExe @argumen
+    $kodeKeluar = $LASTEXITCODE
+} finally {
+    $env:MYSQL_PWD = $mysqlPwdLama
 }
 
-$argumen += @("--result-file=$berkasBackup", $Database)
-
-& $mysqldumpExe @argumen
-if ($LASTEXITCODE -ne 0) {
-    throw "mysqldump gagal dengan kode keluar $LASTEXITCODE"
+if ($kodeKeluar -ne 0) {
+    throw "mysqldump gagal dengan kode keluar $kodeKeluar"
 }
 
 if (-not (Test-Path -LiteralPath $berkasBackup)) {

@@ -293,4 +293,172 @@ class SawServiceTest extends TestCase
         $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista, 'Koreksi audit resmi');
         $this->assertSame(1, AuditLog::where('aksi', 'periode.finalisasi')->count());
     }
+
+    public function test_patokan_hilang_atau_terbaik_sama_dengan_terburuk_melempar_konfigurasi_tidak_valid(): void
+    {
+        $barista = $this->buatKaryawan('barista');
+        $this->buatPenilaianLengkap($barista, $this->jabatanBarista, [
+            'C1' => 60.0, 'C2' => 0.95, 'C3' => 0.90, 'C4' => 1.0, 'C5' => 4.0, 'C6' => 4.0,
+        ]);
+
+        $patokanAsli = config('koat.saw.patokan');
+
+        // 1. Patokan terbaik hilang pada C1 barista -> KONFIGURASI_TIDAK_VALID dengan menyebut C1 dan kuncinya
+        config(['koat.saw.patokan.barista.C1' => ['terburuk' => 240.0]]);
+        try {
+            $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
+            $this->fail('Seharusnya melempar KONFIGURASI_TIDAK_VALID ketika patokan terbaik C1 hilang.');
+        } catch (AturanBisnisException $e) {
+            $this->assertSame(AturanBisnisException::KONFIGURASI_TIDAK_VALID, $e->kode);
+            $this->assertStringContainsString('C1', $e->getMessage());
+            $this->assertStringContainsString('koat.saw.patokan.barista.C1.terbaik', $e->getMessage());
+        }
+
+        // 2. Patokan terbaik sama dengan terburuk pada C2 barista -> KONFIGURASI_TIDAK_VALID
+        config(['koat.saw.patokan' => $patokanAsli]);
+        config(['koat.saw.patokan.barista.C2' => ['terbaik' => 0.85, 'terburuk' => 0.85]]);
+        try {
+            $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
+            $this->fail('Seharusnya melempar KONFIGURASI_TIDAK_VALID ketika terbaik == terburuk pada C2.');
+        } catch (AturanBisnisException $e) {
+            $this->assertSame(AturanBisnisException::KONFIGURASI_TIDAK_VALID, $e->kode);
+            $this->assertStringContainsString('C2', $e->getMessage());
+            $this->assertStringContainsString('koat.saw.patokan.barista.C2', $e->getMessage());
+        }
+
+        // 3. Patokan lengkap kembali bekerja normal
+        config(['koat.saw.patokan' => $patokanAsli]);
+        $keluaran = $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
+        $this->assertCount(1, $keluaran['hasil']);
+    }
+
+    public function test_finalisasi_menolak_nilai_manual_kosong_dan_mengizinkan_pengecualian_c6_kosong_serta_data_otomatis_kurang(): void
+    {
+        $baristaLolos = $this->buatKaryawan('barista', ['nama' => 'Barista Lolos Otomatis']);
+        $baristaKurangOtomatis = $this->buatKaryawan('barista', ['nama' => 'Barista Kurang Shift']);
+
+        // Barista yang gugur di kriteria otomatis (C1 & C2 NULL) tidak punya baris C5/C6 sama sekali -> TIDAK boleh memblokir
+        $this->buatPenilaianLengkap($baristaKurangOtomatis, $this->jabatanBarista, [
+            'C1' => null, 'C2' => null, 'C3' => 0.90, 'C4' => 1.0,
+        ]);
+
+        // 1. Barista lolos otomatis (C1-C4 tidak NULL), tetapi baris C6 belum ada -> NILAI_MANUAL_KOSONG
+        $penilaianLolos = $this->buatPenilaianLengkap($baristaLolos, $this->jabatanBarista, [
+            'C1' => 60.0, 'C2' => 0.95, 'C3' => 0.90, 'C4' => 1.0, 'C5' => 4.0,
+        ]);
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::NILAI_MANUAL_KOSONG,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+
+        // 2. Baris C5 ada tetapi nilai_mentah NULL -> NILAI_MANUAL_KOSONG
+        $kriteriaBarista = Kriteria::untukJabatan($this->jabatanBarista->id)->aktif()->get()->keyBy('kode');
+        DetailPenilaian::where('penilaian_id', $penilaianLolos->id)
+            ->where('kriteria_id', $kriteriaBarista['C5']->id)
+            ->update(['nilai_mentah' => null]);
+        DetailPenilaian::create([
+            'penilaian_id' => $penilaianLolos->id,
+            'kriteria_id' => $kriteriaBarista['C6']->id,
+            'nilai_mentah' => 4.0,
+            'jumlah_sampel' => 3,
+            'keterangan' => 'C6 lengkap',
+        ]);
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::NILAI_MANUAL_KOSONG,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+
+        // Kembalikan C5 = 4.0, lalu set C6 = NULL pada mode 'manajer_saja' -> tetap NILAI_MANUAL_KOSONG
+        DetailPenilaian::where('penilaian_id', $penilaianLolos->id)
+            ->where('kriteria_id', $kriteriaBarista['C5']->id)
+            ->update(['nilai_mentah' => 4.0]);
+        DetailPenilaian::where('penilaian_id', $penilaianLolos->id)
+            ->where('kriteria_id', $kriteriaBarista['C6']->id)
+            ->update(['nilai_mentah' => null]);
+        config(['koat.sejawat.fallback_c6' => 'manajer_saja']);
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::NILAI_MANUAL_KOSONG,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+
+        // 3. Pengecualian F-40: saat fallback_c6 = 'kosong', baris C6 yang ADA dengan nilai_mentah NULL TIDAK memblokir,
+        //    dan penilaian yang gugur karena data otomatis kurang juga tidak memblokir.
+        config(['koat.sejawat.fallback_c6' => 'kosong']);
+        $this->saw->finalisasiPeriode($this->manajer, $this->periode);
+        $this->assertSame(PeriodePenilaian::STATUS_SELESAI, $this->periode->fresh()->status);
+    }
+
+    public function test_finalisasi_menolak_saw_belum_dijalankan_dan_saw_usang_serta_menyentuh_updated_at(): void
+    {
+        $barista = $this->buatKaryawan('barista');
+        $penilaian = $this->buatPenilaianLengkap($barista, $this->jabatanBarista, [
+            'C1' => 60.0, 'C2' => 0.95, 'C3' => 0.90, 'C4' => 1.0, 'C5' => 4.0, 'C6' => 4.0,
+        ]);
+
+        // (a) SAW belum pernah dijalankan untuk jabatan barista -> SAW_BELUM_DIJALANKAN
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::SAW_BELUM_DIJALANKAN,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+
+        // (i) Jalankan SAW lalu langsung finalisasi pada periode uji kedua tanpa mengubah apa pun -> berhasil
+        $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
+
+        // (ii) Kasus di mana eksekusi SAW hanya mengubah nilai_normalisasi di detail_penilaian dan kolom hasil_dss tidak berubah:
+        //      majukan waktu, ubah nilai_normalisasi menjadi 0 pada detail_penilaian, majukan waktu lagi, jalankan SAW ulang,
+        //      lalu pastikan finalisasi tetap berhasil (updated_at pada hasil_dss ikut maju).
+        $this->travelTo(Carbon::create(2026, 11, 5, 10, 5, 0, 'Asia/Jakarta'));
+        DetailPenilaian::where('penilaian_id', $penilaian->id)->limit(1)->update(['nilai_normalisasi' => 0.0]);
+
+        $this->travelTo(Carbon::create(2026, 11, 5, 10, 10, 0, 'Asia/Jakarta'));
+        $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
+
+        // (iii) Ubah satu baris detail_penilaian SESUDAH SAW (majukan waktu dengan travelTo) -> SAW_USANG
+        $this->travelTo(Carbon::create(2026, 11, 5, 10, 15, 0, 'Asia/Jakarta'));
+        DetailPenilaian::where('penilaian_id', $penilaian->id)
+            ->orderBy('id')
+            ->firstOrFail()
+            ->update(['keterangan' => 'Diubah sesudah SAW']);
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::SAW_USANG,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+
+        // Setelah SAW dijalankan ulang pada waktu baru (tanpa perubahan nilai mentah, hanya menyegarkan),
+        // langsung finalisasi tanpa mengubah apa pun -> berhasil!
+        $this->travelTo(Carbon::create(2026, 11, 5, 10, 20, 0, 'Asia/Jakarta'));
+        $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
+        $this->saw->finalisasiPeriode($this->manajer, $this->periode);
+
+        $this->assertSame(PeriodePenilaian::STATUS_SELESAI, $this->periode->fresh()->status);
+        $this->assertSame(Penilaian::STATUS_FINAL, $penilaian->fresh()->status);
+    }
+
+    public function test_http_finalisasi_menampilkan_pesan_kilat_bukan_500(): void
+    {
+        $this->withoutVite();
+
+        $barista = $this->buatKaryawan('barista');
+        $this->buatPenilaianLengkap($barista, $this->jabatanBarista, [
+            'C1' => 60.0, 'C2' => 0.95, 'C3' => 0.90, 'C4' => 1.0, 'C5' => 4.0, 'C6' => 4.0,
+        ]);
+
+        // Belum menjalankan SAW -> POST /penilaian/periode/{periode}/finalisasi mengembalikan redirect + pesan kilat (bukan 500)
+        $this->actingAs($this->manajer)
+            ->from(route('penilaian.index', ['periode_id' => $this->periode->id]))
+            ->post(route('penilaian.finalisasi', $this->periode))
+            ->assertRedirect(route('penilaian.index', ['periode_id' => $this->periode->id]))
+            ->assertSessionHas('galat_kode', AturanBisnisException::SAW_BELUM_DIJALANKAN)
+            ->assertSessionHas('galat');
+
+        // Permintaan JSON juga dipetakan ke 422 oleh PemetaanGalat bawaan
+        $this->actingAs($this->manajer)
+            ->postJson(route('penilaian.finalisasi', $this->periode))
+            ->assertStatus(422)
+            ->assertJsonPath('kode', AturanBisnisException::SAW_BELUM_DIJALANKAN);
+    }
 }

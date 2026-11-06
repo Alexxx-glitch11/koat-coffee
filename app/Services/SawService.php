@@ -82,6 +82,9 @@ class SawService
             }
 
             $kriteriaAktif = $this->ambilDanValidasiKriteria($jabatan);
+            if ($mode === self::MODE_PATOKAN) {
+                $this->validasiPatokanJabatan($jabatan->kode, $kriteriaAktif);
+            }
 
             // Kunci semua penilaian untuk (periode, jabatan snapshot) ini.
             $daftarPenilaian = Penilaian::query()
@@ -261,6 +264,19 @@ class SawService
                 $hasilTersimpan->push($barisHasil);
             }
 
+            // Pastikan updated_at pada hasil_dss selalu maju pada setiap eksekusi SAW (termasuk saat
+            // updateOrCreate tidak mendeteksi perubahan kolom), agar perbandingan kesegaran terhadap
+            // detail_penilaian pada finalisasiPeriode (SAW_USANG) selalu akurat.
+            if ($hasilTersimpan->isNotEmpty()) {
+                $waktuSekarang = now();
+                HasilDss::query()
+                    ->whereIn('id', $hasilTersimpan->pluck('id'))
+                    ->update(['updated_at' => $waktuSekarang]);
+                foreach ($hasilTersimpan as $itemHasil) {
+                    $itemHasil->updated_at = $waktuSekarang;
+                }
+            }
+
             $minKelompok = max(1, (int) config('koat.saw.min_kelompok_peringkat', 3));
 
             AuditService::catat(
@@ -409,24 +425,129 @@ class SawService
                 );
             }
 
-            foreach ($daftarPenilaian as $p) {
-                $kriteriaManual = Kriteria::query()
-                    ->untukJabatan($p->jabatan_id)
+            $fallbackC6 = (string) config('koat.sejawat.fallback_c6', 'manajer_saja');
+            $kriteriaAktifPerJabatan = [];
+            foreach ($daftarPenilaian->pluck('jabatan_id')->unique() as $jabId) {
+                $kriteriaAktifPerJabatan[$jabId] = Kriteria::query()
+                    ->untukJabatan((int) $jabId)
                     ->aktif()
-                    ->where('sumber', Kriteria::SUMBER_MANUAL)
+                    ->orderBy('kode')
                     ->get();
+            }
 
+            // Urutan pemeriksaan R13B-5:
+            // (c) NILAI_MANUAL_KOSONG -> (a) SAW_BELUM_DIJALANKAN -> (b) SAW_USANG.
+            $jabatanWajibSaw = [];
+
+            foreach ($daftarPenilaian as $p) {
+                $kriteriaJabatan = $kriteriaAktifPerJabatan[$p->jabatan_id] ?? collect();
+                $kriteriaOtomatis = $kriteriaJabatan->where('sumber', Kriteria::SUMBER_OTOMATIS);
+                $kriteriaManual = $kriteriaJabatan->where('sumber', Kriteria::SUMBER_MANUAL);
                 $detailPerKriteria = $p->detail->keyBy('kriteria_id');
 
+                // Penilaian dianggap ikut peringkat bila semua kriteria aktif otomatis punya baris
+                // detail_penilaian dengan nilai_mentah bukan NULL (lolos F-11).
+                $ikutPeringkat = true;
+                foreach ($kriteriaOtomatis as $ko) {
+                    $barisOtomatis = $detailPerKriteria->get($ko->id);
+                    if ($barisOtomatis === null || $barisOtomatis->nilai_mentah === null) {
+                        $ikutPeringkat = false;
+                        break;
+                    }
+                }
+
+                if (! $ikutPeringkat) {
+                    continue;
+                }
+
+                $semuaManualTerisi = true;
                 foreach ($kriteriaManual as $km) {
-                    if (! $detailPerKriteria->has($km->id)) {
+                    /** @var ?DetailPenilaian $barisManual */
+                    $barisManual = $detailPerKriteria->get($km->id);
+
+                    if ($barisManual === null) {
                         throw new AturanBisnisException(
-                            AturanBisnisException::DATA_PENILAIAN_BELUM_LENGKAP,
+                            AturanBisnisException::NILAI_MANUAL_KOSONG,
                             "Kriteria manual [{$km->kode} - {$km->nama}] belum diisi untuk penilaian karyawan #{$p->karyawan_id}."
+                        );
+                    }
+
+                    if ($barisManual->nilai_mentah === null) {
+                        // Pengecualian F-40: baris C6 yang ada dengan nilai NULL saat fallback_c6 = 'kosong' tidak memblokir.
+                        if ($km->kode === 'C6' && $fallbackC6 === 'kosong') {
+                            $semuaManualTerisi = false;
+                            continue;
+                        }
+
+                        throw new AturanBisnisException(
+                            AturanBisnisException::NILAI_MANUAL_KOSONG,
+                            "Kriteria manual [{$km->kode} - {$km->nama}] masih bernilai kosong (NULL) untuk penilaian karyawan #{$p->karyawan_id}."
                         );
                     }
                 }
 
+                if ($semuaManualTerisi && $kriteriaJabatan->isNotEmpty()) {
+                    $jabatanWajibSaw[$p->jabatan_id][] = $p;
+                }
+            }
+
+            // (a) SAW_BELUM_DIJALANKAN: untuk setiap jabatan yang punya sedikitnya satu penilaian yang lolos semua kriteria aktif.
+            $hasilPerJabatan = [];
+            foreach ($jabatanWajibSaw as $jabId => $penilaianLolosJabatan) {
+                $hasilJabatan = HasilDss::query()
+                    ->where('periode_penilaian_id', $terkunci->id)
+                    ->where('jabatan_id', $jabId)
+                    ->get();
+
+                if ($hasilJabatan->isEmpty()) {
+                    throw new AturanBisnisException(
+                        AturanBisnisException::SAW_BELUM_DIJALANKAN,
+                        "Perhitungan SAW belum dijalankan untuk jabatan #{$jabId} pada periode ini."
+                    );
+                }
+
+                $hasilPerKaryawan = $hasilJabatan->keyBy('karyawan_id');
+                foreach ($penilaianLolosJabatan as $pLolos) {
+                    if (! $hasilPerKaryawan->has($pLolos->karyawan_id)) {
+                        throw new AturanBisnisException(
+                            AturanBisnisException::SAW_BELUM_DIJALANKAN,
+                            "Perhitungan SAW belum mencakup karyawan #{$pLolos->karyawan_id} pada jabatan #{$jabId}."
+                        );
+                    }
+                }
+
+                $hasilPerJabatan[$jabId] = $hasilJabatan;
+            }
+
+            // (b) SAW_USANG: hasil_dss lebih lama daripada perubahan terakhir detail_penilaian pada periode dan jabatan itu.
+            foreach ($jabatanWajibSaw as $jabId => $penilaianLolosJabatan) {
+                $hasilJabatan = $hasilPerJabatan[$jabId];
+                $semuaPenilaianJabatanIds = $daftarPenilaian
+                    ->where('jabatan_id', $jabId)
+                    ->pluck('id');
+
+                $detailTerbaru = DetailPenilaian::query()
+                    ->whereIn('penilaian_id', $semuaPenilaianJabatanIds)
+                    ->orderByDesc('updated_at')
+                    ->first();
+
+                $hasilTerlama = $hasilJabatan->sortBy('updated_at')->first();
+
+                if (
+                    $detailTerbaru !== null
+                    && $hasilTerlama !== null
+                    && $detailTerbaru->updated_at !== null
+                    && $hasilTerlama->updated_at !== null
+                    && $hasilTerlama->updated_at->lt($detailTerbaru->updated_at)
+                ) {
+                    throw new AturanBisnisException(
+                        AturanBisnisException::SAW_USANG,
+                        "Hasil SAW untuk jabatan #{$jabId} sudah usang karena ada perubahan nilai kriteria setelah perhitungan SAW terakhir."
+                    );
+                }
+            }
+
+            foreach ($daftarPenilaian as $p) {
                 $p->forceFill(['status' => Penilaian::STATUS_FINAL])->save();
             }
 
@@ -454,29 +575,18 @@ class SawService
      */
     public function hitungNormalisasiPatokan(string $kodeJabatan, Collection $kriteriaAktif, array $matriksMentah): array
     {
-        $patokanJabatan = (array) config("koat.saw.patokan.{$kodeJabatan}", []);
+        $patokanTervalidasi = $this->validasiPatokanJabatan($kodeJabatan, $kriteriaAktif);
         $hasil = [];
 
         foreach ($kriteriaAktif as $k) {
             $kode = $k->kode;
-            $patokan = $patokanJabatan[$kode] ?? null;
-
-            $terbaik = is_array($patokan) && isset($patokan['terbaik'])
-                ? (float) $patokan['terbaik']
-                : ($k->tipe === Kriteria::TIPE_BENEFIT ? 1.0 : 0.0);
-
-            $terburuk = is_array($patokan) && isset($patokan['terburuk'])
-                ? (float) $patokan['terburuk']
-                : ($k->tipe === Kriteria::TIPE_BENEFIT ? 0.0 : 100.0);
-
-            $rentang = abs($terbaik - $terburuk);
+            $terbaik = $patokanTervalidasi[$kode]['terbaik'];
+            $terburuk = $patokanTervalidasi[$kode]['terburuk'];
 
             foreach ($matriksMentah as $idAlternatif => $nilaiPerKode) {
                 $x = (float) $nilaiPerKode[$kode];
 
-                if ($rentang < 1e-9) {
-                    $r = 1.0;
-                } elseif ($k->tipe === Kriteria::TIPE_BENEFIT) {
+                if ($k->tipe === Kriteria::TIPE_BENEFIT) {
                     $r = ($x - $terburuk) / ($terbaik - $terburuk);
                 } else {
                     // Kriteria cost: makin kecil makin baik (terbaik < terburuk).
@@ -489,6 +599,56 @@ class SawService
         }
 
         return $hasil;
+    }
+
+    /**
+     * Memastikan patokan terbaik & terburuk untuk setiap kriteria aktif tersedia di config/koat.php
+     * dan keduanya tidak bernilai sama (R13B-4, D-15).
+     *
+     * @param  Collection<int, Kriteria>  $kriteriaAktif
+     * @return array<string, array{terbaik: float, terburuk: float}>
+     */
+    private function validasiPatokanJabatan(string $kodeJabatan, Collection $kriteriaAktif): array
+    {
+        $patokanJabatan = config("koat.saw.patokan.{$kodeJabatan}");
+        $tervalidasi = [];
+
+        foreach ($kriteriaAktif as $k) {
+            $kode = $k->kode;
+            $kunciConfig = "koat.saw.patokan.{$kodeJabatan}.{$kode}";
+            $patokan = is_array($patokanJabatan) ? ($patokanJabatan[$kode] ?? null) : null;
+
+            if (! is_array($patokan) || ! array_key_exists('terbaik', $patokan) || $patokan['terbaik'] === null || ! is_numeric($patokan['terbaik'])) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::KONFIGURASI_TIDAK_VALID,
+                    "Patokan SAW untuk kriteria [{$kode}] tidak ditemukan atau tidak valid pada kunci config [{$kunciConfig}.terbaik]."
+                );
+            }
+
+            if (! array_key_exists('terburuk', $patokan) || $patokan['terburuk'] === null || ! is_numeric($patokan['terburuk'])) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::KONFIGURASI_TIDAK_VALID,
+                    "Patokan SAW untuk kriteria [{$kode}] tidak ditemukan atau tidak valid pada kunci config [{$kunciConfig}.terburuk]."
+                );
+            }
+
+            $terbaik = (float) $patokan['terbaik'];
+            $terburuk = (float) $patokan['terburuk'];
+
+            if (abs($terbaik - $terburuk) < 1e-9) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::KONFIGURASI_TIDAK_VALID,
+                    "Patokan SAW untuk kriteria [{$kode}] pada kunci config [{$kunciConfig}] tidak valid karena nilai terbaik dan terburuk sama ({$terbaik})."
+                );
+            }
+
+            $tervalidasi[$kode] = [
+                'terbaik' => $terbaik,
+                'terburuk' => $terburuk,
+            ];
+        }
+
+        return $tervalidasi;
     }
 
     /**

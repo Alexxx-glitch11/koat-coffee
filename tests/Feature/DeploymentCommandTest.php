@@ -82,4 +82,80 @@ class DeploymentCommandTest extends TestCase
         $this->assertFileExists(base_path('scripts/deploy/daftarkan-scheduler.ps1'));
         $this->assertFileExists(base_path('docs/RUNBOOK_PC_KASIR.md'));
     }
+
+    public function test_konfigurasi_produksi_runbook_dan_teks_halaman_login_sesuai_r13b(): void
+    {
+        $this->withoutVite();
+
+        $isiEnv = (string) file_get_contents(base_path('.env.production.example'));
+        $this->assertStringContainsString('DB_USERNAME=koat_app', $isiEnv);
+        $this->assertStringContainsString('WAJIB DIISI', $isiEnv);
+        $this->assertMatchesRegularExpression('/^SESSION_DOMAIN=\s*$/m', $isiEnv);
+
+        $isiRunbook = (string) file_get_contents(base_path('docs/RUNBOOK_PC_KASIR.md'));
+        $this->assertStringContainsString('<email-karyawan>', $isiRunbook);
+        $this->assertStringContainsString('koat_app', $isiRunbook);
+        $this->assertStringContainsString('KoatCafe-AlpaSaatNyala', $isiRunbook);
+        $this->assertStringContainsString('KoatCafe-Backup', $isiRunbook);
+        $this->assertStringContainsString('-LewatiBilaHariIniAda', $isiRunbook);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Untuk admin, manajer, dan kasir. Absen, antrean, izin, dan penilaian rekan memakai nama dan PIN.');
+
+        // Uji aman retensi (-HapusLebihDariHari), -LewatiBilaHariIniAda, dan penjaga restore-db.ps1 di folder sementara %TEMP%
+        $folderSementara = rtrim(sys_get_temp_dir(), '\\/').DIRECTORY_SEPARATOR.'koat_uji_retensi_'.uniqid();
+        mkdir($folderSementara, 0777, true);
+
+        try {
+            $isiPalsu = str_repeat('-- data uji backup palsu ', 30)."\n-- Dump completed on 2026-11-06\n";
+            $hariIni = now()->format('Ymd');
+            $berkasLama = $folderSementara.DIRECTORY_SEPARATOR.'db_palsu_20200101_010000.sql';
+            $berkasHariIni = $folderSementara.DIRECTORY_SEPARATOR."db_palsu_{$hariIni}_020000.sql";
+            $berkasLain = $folderSementara.DIRECTORY_SEPARATOR.'catatan_penting.txt';
+
+            file_put_contents($berkasLama, $isiPalsu);
+            file_put_contents($berkasHariIni, $isiPalsu);
+            file_put_contents($berkasLain, 'jangan dihapus');
+
+            $waktu45HariLalu = time() - (45 * 86400);
+            touch($berkasLama, $waktu45HariLalu);
+            touch($berkasLain, $waktu45HariLalu);
+
+            $skripBackup = base_path('scripts/deploy/backup-db.ps1');
+            $perintahBackup = sprintf(
+                'powershell -NoProfile -ExecutionPolicy Bypass -File %s -FolderTujuan %s -Database db_palsu -LewatiBilaHariIniAda -HapusLebihDariHari 30 2>&1',
+                escapeshellarg($skripBackup),
+                escapeshellarg($folderSementara)
+            );
+            $keluaranBackup = [];
+            $kodeBackup = 0;
+            exec($perintahBackup, $keluaranBackup, $kodeBackup);
+
+            $this->assertSame(0, $kodeBackup);
+            $this->assertStringContainsString('BACKUP_SKIP:', implode("\n", $keluaranBackup));
+            $this->assertFileDoesNotExist($berkasLama);
+            $this->assertFileExists($berkasHariIni);
+            $this->assertFileExists($berkasLain);
+
+            // Penjaga restore-db.ps1 menolak database tujuan yang tidak berakhiran _restore_check tanpa -IzinkanTimpaProduksi
+            $skripRestore = base_path('scripts/deploy/restore-db.ps1');
+            $perintahRestore = sprintf(
+                'powershell -NoProfile -ExecutionPolicy Bypass -File %s -BerkasSql %s -DatabaseTujuan db_palsu_produksi 2>&1',
+                escapeshellarg($skripRestore),
+                escapeshellarg($berkasHariIni)
+            );
+            $keluaranRestore = [];
+            $kodeRestore = 0;
+            exec($perintahRestore, $keluaranRestore, $kodeRestore);
+
+            $this->assertNotSame(0, $kodeRestore);
+            $this->assertStringContainsString('_restore_check', implode("\n", $keluaranRestore));
+        } finally {
+            foreach (glob($folderSementara.DIRECTORY_SEPARATOR.'*') ?: [] as $f) {
+                @unlink($f);
+            }
+            @rmdir($folderSementara);
+        }
+    }
 }

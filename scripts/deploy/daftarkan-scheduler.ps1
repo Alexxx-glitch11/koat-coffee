@@ -6,6 +6,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Wajib dijalankan sebagai Administrator agar dapat mendaftarkan tugas dengan akun SYSTEM dan pemicu AtStartup.
+$identitas = [Security.Principal.WindowsIdentity]::GetCurrent()
+$prinsipal = New-Object Security.Principal.WindowsPrincipal($identitas)
+if (-not $prinsipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw "Skrip ini wajib dijalankan dengan hak Administrator (Run as Administrator)."
+}
+
 if ([string]::IsNullOrWhiteSpace($PhpExe)) {
     $kandidatPhp = Get-Command php -ErrorAction SilentlyContinue
     if ($null -ne $kandidatPhp) {
@@ -15,37 +22,90 @@ if ([string]::IsNullOrWhiteSpace($PhpExe)) {
     }
 }
 
+# Idempoten: hapus tugas lama bila sudah ada sebelum membuat ulang.
+$daftarNamaTugas = @(
+    "KoatCafe-ScheduleRun",
+    "KoatCafe-AlpaSaatNyala",
+    "KoatCafe-Backup",
+    "KoatCafe-BackupHarian"
+)
+foreach ($namaTugas in $daftarNamaTugas) {
+    $tugasLama = Get-ScheduledTask -TaskName $namaTugas -ErrorAction SilentlyContinue
+    if ($null -ne $tugasLama) {
+        Unregister-ScheduledTask -TaskName $namaTugas -Confirm:$false
+    }
+}
+
+# Berjalan sebagai SYSTEM (tanpa jendela berkedip), StartWhenAvailable, boleh di baterai,
+# batas waktu eksekusi 10 menit, dan tidak menjalankan dua instans sekaligus (IgnoreNew).
+$akunSystem = New-ScheduledTaskPrincipal `
+    -UserId "SYSTEM" `
+    -LogonType ServiceAccount `
+    -RunLevel Highest
+
+$pengaturanUmum = New-ScheduledTaskSettingsSet `
+    -StartWhenAvailable `
+    -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
+    -MultipleInstances IgnoreNew
+
+# 1. KoatCafe-ScheduleRun: pemicu saat PC menyala, diulang tiap 1 menit, menjalankan php artisan schedule:run
 $aksiSchedule = New-ScheduledTaskAction `
     -Execute $PhpExe `
     -Argument "artisan schedule:run --no-interaction" `
     -WorkingDirectory $RepoPath
 
-$pemicuMenit = New-ScheduledTaskTrigger `
+$pemicuSchedule = New-ScheduledTaskTrigger -AtStartup
+$polaUlangMenit = New-ScheduledTaskTrigger `
     -Once `
     -At (Get-Date).Date `
-    -RepetitionInterval (New-TimeSpan -Minutes 1) `
-    -RepetitionDuration (New-TimeSpan -Days 3650)
+    -RepetitionInterval (New-TimeSpan -Minutes 1)
+$pemicuSchedule.Repetition = $polaUlangMenit.Repetition
 
 Register-ScheduledTask `
     -TaskName "KoatCafe-ScheduleRun" `
     -Action $aksiSchedule `
-    -Trigger $pemicuMenit `
-    -Description "Menjalankan Laravel scheduler (koat:tandai-alpa) setiap menit untuk Koat Cafe" `
-    -Force | Out-Null
+    -Trigger $pemicuSchedule `
+    -Principal $akunSystem `
+    -Settings $pengaturanUmum `
+    -Description "Menjalankan php artisan schedule:run setiap 1 menit sejak PC menyala" | Out-Null
 
+# 2. KoatCafe-AlpaSaatNyala: pemicu saat PC menyala (tunda 2 menit), menjalankan php artisan koat:tandai-alpa
+$aksiAlpa = New-ScheduledTaskAction `
+    -Execute $PhpExe `
+    -Argument "artisan koat:tandai-alpa --no-interaction" `
+    -WorkingDirectory $RepoPath
+
+$pemicuAlpa = New-ScheduledTaskTrigger -AtStartup
+$pemicuAlpa.Delay = "PT2M"
+
+Register-ScheduledTask `
+    -TaskName "KoatCafe-AlpaSaatNyala" `
+    -Action $aksiAlpa `
+    -Trigger $pemicuAlpa `
+    -Principal $akunSystem `
+    -Settings $pengaturanUmum `
+    -Description "Menandai jadwal shift yang terlewat sebagai alpa 2 menit setelah PC kasir menyala" | Out-Null
+
+# 3. KoatCafe-Backup: pemicu harian pukul 00:30 DAN saat PC menyala (tunda 5 menit), dengan -LewatiBilaHariIniAda
 $skripBackup = Join-Path $RepoPath "scripts\deploy\backup-db.ps1"
 $aksiBackup = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
-    -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$skripBackup`" -FolderTujuan `"$FolderBackup`"" `
+    -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$skripBackup`" -FolderTujuan `"$FolderBackup`" -LewatiBilaHariIniAda" `
     -WorkingDirectory $RepoPath
 
-$pemicuHarian = New-ScheduledTaskTrigger -Daily -At 04:00AM
+$pemicuBackupHarian = New-ScheduledTaskTrigger -Daily -At "00:30"
+$pemicuBackupNyala = New-ScheduledTaskTrigger -AtStartup
+$pemicuBackupNyala.Delay = "PT5M"
 
 Register-ScheduledTask `
-    -TaskName "KoatCafe-BackupHarian" `
+    -TaskName "KoatCafe-Backup" `
     -Action $aksiBackup `
-    -Trigger $pemicuHarian `
-    -Description "Backup harian database MySQL Koat Cafe ke media eksternal" `
-    -Force | Out-Null
+    -Trigger @($pemicuBackupHarian, $pemicuBackupNyala) `
+    -Principal $akunSystem `
+    -Settings $pengaturanUmum `
+    -Description "Backup harian database MySQL Koat Cafe (pukul 00:30 atau 5 menit saat PC menyala bila hari ini belum ada)" | Out-Null
 
-Write-Output "SCHEDULER_OK: Tugas KoatCafe-ScheduleRun dan KoatCafe-BackupHarian berhasil didaftarkan."
+Get-ScheduledTask -TaskName "KoatCafe-*"
+Write-Output "SCHEDULER_OK: Tugas KoatCafe-ScheduleRun, KoatCafe-AlpaSaatNyala, dan KoatCafe-Backup berhasil didaftarkan."

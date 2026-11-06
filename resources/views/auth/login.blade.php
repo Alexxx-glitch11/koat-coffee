@@ -11,7 +11,7 @@
             </div>
             <p class="text-xs uppercase font-semibold tracking-wider text-orange-600 mt-0.5">Sip Happens, Koat Fixes</p>
             <h1 class="mt-4 text-xl font-bold text-stone-900">Masuk ke Sistem</h1>
-            <p class="mt-1 text-xs text-stone-500">Khusus staf terdaftar (Admin, Manajer, Kasir, dan Barista).</p>
+            <p class="mt-1 text-xs text-stone-500">Untuk admin, manajer, dan kasir. Absen, antrean, izin, dan penilaian rekan memakai nama dan PIN.</p>
         </div>
 
         <form method="POST" action="{{ route('login.proses') }}" class="space-y-4">

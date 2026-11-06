@@ -65,9 +65,13 @@ class AturanBisnisException extends RuntimeException
     public const PERIODE_TERTUTUP = 'periode_tertutup';
 
     public const BOBOT_TIDAK_VALID = 'bobot_tidak_valid';
+    public const KONFIGURASI_TIDAK_VALID = 'konfigurasi_tidak_valid';
     public const PERIODE_SUDAH_FINAL = 'periode_sudah_final';
     public const HAMBATAN_BELUM_SELESAI = 'hambatan_belum_selesai';
     public const DATA_PENILAIAN_BELUM_LENGKAP = 'data_penilaian_belum_lengkap';
+    public const SAW_BELUM_DIJALANKAN = 'saw_belum_dijalankan';
+    public const SAW_USANG = 'saw_usang';
+    public const NILAI_MANUAL_KOSONG = 'nilai_manual_kosong';
 
     public function __construct(
         public readonly string $kode,

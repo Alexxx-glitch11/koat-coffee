@@ -16,8 +16,8 @@ if (-not (Test-Path -LiteralPath $BerkasSql)) {
     throw "Berkas SQL tidak ditemukan: $BerkasSql"
 }
 
-if ($DatabaseTujuan -eq "koat_cafe_v13" -and -not $IzinkanTimpaProduksi) {
-    throw "Menolak menimpa database produksi koat_cafe_v13 tanpa saklar -IzinkanTimpaProduksi."
+if ((-not $DatabaseTujuan.EndsWith("_restore_check", [System.StringComparison]::OrdinalIgnoreCase)) -and (-not $IzinkanTimpaProduksi)) {
+    throw "Menolak memulihkan ke database '$DatabaseTujuan' karena namanya tidak berakhiran '_restore_check' (gunakan saklar -IzinkanTimpaProduksi untuk menimpa database produksi)."
 }
 
 if ([string]::IsNullOrWhiteSpace($MysqlBinDir)) {
