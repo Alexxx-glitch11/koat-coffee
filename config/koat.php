@@ -136,4 +136,12 @@ return [
         ],
     ],
 
+    'backup' => [
+        // F-C4 (R13C-4): jaring pengaman backup per jam di Laravel Scheduler (-LewatiBilaHariIniAda).
+        // Bawaan false agar tidak berjalan di lingkungan pengembangan maupun pengujian.
+        'aktif' => (bool) env('KOAT_BACKUP_AKTIF', false),
+        'folder' => (string) env('KOAT_BACKUP_FOLDER', 'D:\\BackupKoatCafe'),
+        'opsi' => (string) env('KOAT_BACKUP_OPSI', 'C:\\ProgramData\\KoatCafe\\backup.cnf'),
+    ],
+
 ];

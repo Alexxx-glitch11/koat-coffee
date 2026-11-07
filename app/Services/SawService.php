@@ -418,13 +418,6 @@ class SawService
                 ->lockForUpdate()
                 ->get();
 
-            if ($daftarPenilaian->isEmpty()) {
-                throw new AturanBisnisException(
-                    AturanBisnisException::DATA_PENILAIAN_BELUM_LENGKAP,
-                    'Belum ada data penilaian karyawan pada periode ini.'
-                );
-            }
-
             $fallbackC6 = (string) config('koat.sejawat.fallback_c6', 'manajer_saja');
             $kriteriaAktifPerJabatan = [];
             foreach ($daftarPenilaian->pluck('jabatan_id')->unique() as $jabId) {
@@ -435,8 +428,8 @@ class SawService
                     ->get();
             }
 
-            // Urutan pemeriksaan R13B-5:
-            // (c) NILAI_MANUAL_KOSONG -> (a) SAW_BELUM_DIJALANKAN -> (b) SAW_USANG.
+            // Urutan pemeriksaan R13B-5 & R13C-1:
+            // (c) NILAI_MANUAL_KOSONG -> TIDAK_ADA_YANG_DIPERINGKAT (F-C1) -> (a) SAW_BELUM_DIJALANKAN -> (b) SAW_USANG.
             $jabatanWajibSaw = [];
 
             foreach ($daftarPenilaian as $p) {
@@ -489,6 +482,13 @@ class SawService
                 if ($semuaManualTerisi && $kriteriaJabatan->isNotEmpty()) {
                     $jabatanWajibSaw[$p->jabatan_id][] = $p;
                 }
+            }
+
+            if ($jabatanWajibSaw === []) {
+                throw new AturanBisnisException(
+                    AturanBisnisException::TIDAK_ADA_YANG_DIPERINGKAT,
+                    'Periode penilaian tidak dapat difinalisasi karena belum ada satu pun penilaian karyawan yang memenuhi syarat untuk diperingkat.'
+                );
             }
 
             // (a) SAW_BELUM_DIJALANKAN: untuk setiap jabatan yang punya sedikitnya satu penilaian yang lolos semua kriteria aktif.

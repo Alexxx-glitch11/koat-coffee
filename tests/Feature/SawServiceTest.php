@@ -386,7 +386,13 @@ class SawServiceTest extends TestCase
 
         // 3. Pengecualian F-40: saat fallback_c6 = 'kosong', baris C6 yang ADA dengan nilai_mentah NULL TIDAK memblokir,
         //    dan penilaian yang gugur karena data otomatis kurang juga tidak memblokir.
+        //    Tambahan pembanding R13C-1: satu barista yang lolos semua kriteria dan sudah dihitung SAW agar periode punya minimal satu peringkat.
         config(['koat.sejawat.fallback_c6' => 'kosong']);
+        $baristaPembanding = $this->buatKaryawan('barista', ['nama' => 'Barista Pembanding Lengkap']);
+        $this->buatPenilaianLengkap($baristaPembanding, $this->jabatanBarista, [
+            'C1' => 55.0, 'C2' => 0.96, 'C3' => 0.92, 'C4' => 1.0, 'C5' => 4.2, 'C6' => 4.1,
+        ]);
+        $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
         $this->saw->finalisasiPeriode($this->manajer, $this->periode);
         $this->assertSame(PeriodePenilaian::STATUS_SELESAI, $this->periode->fresh()->status);
     }
@@ -460,5 +466,62 @@ class SawServiceTest extends TestCase
             ->postJson(route('penilaian.finalisasi', $this->periode))
             ->assertStatus(422)
             ->assertJsonPath('kode', AturanBisnisException::SAW_BELUM_DIJALANKAN);
+    }
+
+    public function test_finalisasi_menolak_periode_tanpa_penilaian_yang_diperingkat_sesuai_r13c1(): void
+    {
+        $this->withoutVite();
+
+        // (ii) Periode tanpa penilaian sama sekali ditolak dengan TIDAK_ADA_YANG_DIPERINGKAT; status tidak berubah
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::TIDAK_ADA_YANG_DIPERINGKAT,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+        $this->assertSame(PeriodePenilaian::STATUS_DRAFT, $this->periode->fresh()->status);
+
+        // (i) Semua penilaian gugur data otomatis ditolak dengan TIDAK_ADA_YANG_DIPERINGKAT; status periode & penilaian tidak berubah
+        $baristaGugur1 = $this->buatKaryawan('barista', ['nama' => 'Barista Gugur 1']);
+        $baristaGugur2 = $this->buatKaryawan('barista', ['nama' => 'Barista Gugur 2']);
+        $penilaianGugur1 = $this->buatPenilaianLengkap($baristaGugur1, $this->jabatanBarista, [
+            'C1' => null, 'C2' => 0.95, 'C3' => 0.90, 'C4' => 1.0,
+        ]);
+        $penilaianGugur2 = $this->buatPenilaianLengkap($baristaGugur2, $this->jabatanBarista, [
+            'C1' => 60.0, 'C2' => null, 'C3' => 0.90, 'C4' => 1.0,
+        ]);
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::TIDAK_ADA_YANG_DIPERINGKAT,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+        $this->assertSame(PeriodePenilaian::STATUS_DRAFT, $this->periode->fresh()->status);
+        $this->assertSame(Penilaian::STATUS_DRAFT, $penilaianGugur1->fresh()->status);
+        $this->assertSame(Penilaian::STATUS_DRAFT, $penilaianGugur2->fresh()->status);
+
+        // (iv) Galat TIDAK_ADA_YANG_DIPERINGKAT melalui HTTP tampil sebagai pesan kilat, bukan 500
+        $this->actingAs($this->manajer)
+            ->from(route('penilaian.index', ['periode_id' => $this->periode->id]))
+            ->post(route('penilaian.finalisasi', $this->periode))
+            ->assertRedirect(route('penilaian.index', ['periode_id' => $this->periode->id]))
+            ->assertSessionHas('galat_kode', AturanBisnisException::TIDAK_ADA_YANG_DIPERINGKAT)
+            ->assertSessionHas('galat');
+
+        // (iii) Satu penilaian yang ikut peringkat tetap berperilaku seperti sebelumnya (menuntut SAW, lalu berhasil difinalisasi)
+        $baristaLolos = $this->buatKaryawan('barista', ['nama' => 'Barista Lolos Penuh']);
+        $penilaianLolos = $this->buatPenilaianLengkap($baristaLolos, $this->jabatanBarista, [
+            'C1' => 58.0, 'C2' => 0.95, 'C3' => 0.92, 'C4' => 1.0, 'C5' => 4.2, 'C6' => 4.0,
+        ]);
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::SAW_BELUM_DIJALANKAN,
+            fn () => $this->saw->finalisasiPeriode($this->manajer, $this->periode)
+        );
+
+        $this->saw->hitungJabatan($this->manajer, $this->periode, $this->jabatanBarista);
+        $this->saw->finalisasiPeriode($this->manajer, $this->periode);
+
+        $this->assertSame(PeriodePenilaian::STATUS_SELESAI, $this->periode->fresh()->status);
+        $this->assertSame(Penilaian::STATUS_FINAL, $penilaianLolos->fresh()->status);
+        $this->assertSame(Penilaian::STATUS_FINAL, $penilaianGugur1->fresh()->status);
+        $this->assertSame(Penilaian::STATUS_FINAL, $penilaianGugur2->fresh()->status);
     }
 }

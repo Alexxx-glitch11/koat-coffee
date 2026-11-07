@@ -1,10 +1,16 @@
 param(
     [string]$RepoPath = "C:\laragon\www\koat-cafe-v13",
     [string]$FolderBackup = "D:\BackupKoatCafe",
+    [string]$BerkasOpsiBackup = "C:\ProgramData\KoatCafe\backup.cnf",
     [string]$PhpExe = ""
 )
 
 $ErrorActionPreference = "Stop"
+
+# R13C-4: pastikan berkas opsi kredensial backup MySQL sudah tersedia sebelum mendaftarkan tugas.
+if (-not (Test-Path -LiteralPath $BerkasOpsiBackup)) {
+    throw "Berkas opsi backup MySQL tidak ditemukan di '$BerkasOpsiBackup'. Jalankan scripts\deploy\buat-berkas-opsi-backup.ps1 terlebih dahulu."
+}
 
 # Wajib dijalankan sebagai Administrator agar dapat mendaftarkan tugas dengan akun SYSTEM dan pemicu AtStartup.
 $identitas = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -48,7 +54,9 @@ $pengaturanUmum = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
-    -MultipleInstances IgnoreNew
+    -MultipleInstances IgnoreNew `
+    -RestartCount 3 `
+    -RestartInterval (New-TimeSpan -Minutes 10)
 
 # 1. KoatCafe-ScheduleRun: pemicu saat PC menyala, diulang tiap 1 menit, menjalankan php artisan schedule:run
 $aksiSchedule = New-ScheduledTaskAction `
@@ -88,11 +96,11 @@ Register-ScheduledTask `
     -Settings $pengaturanUmum `
     -Description "Menandai jadwal shift yang terlewat sebagai alpa 2 menit setelah PC kasir menyala" | Out-Null
 
-# 3. KoatCafe-Backup: pemicu harian pukul 00:30 DAN saat PC menyala (tunda 5 menit), dengan -LewatiBilaHariIniAda
+# 3. KoatCafe-Backup: pemicu harian pukul 00:30 DAN saat PC menyala (tunda 5 menit), dengan -BerkasOpsi dan -LewatiBilaHariIniAda
 $skripBackup = Join-Path $RepoPath "scripts\deploy\backup-db.ps1"
 $aksiBackup = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
-    -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$skripBackup`" -FolderTujuan `"$FolderBackup`" -LewatiBilaHariIniAda" `
+    -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$skripBackup`" -FolderTujuan `"$FolderBackup`" -BerkasOpsi `"$BerkasOpsiBackup`" -LewatiBilaHariIniAda" `
     -WorkingDirectory $RepoPath
 
 $pemicuBackupHarian = New-ScheduledTaskTrigger -Daily -At "00:30"

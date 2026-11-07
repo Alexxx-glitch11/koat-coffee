@@ -28,7 +28,7 @@ Dokumen satu halaman untuk instalasi, restart, backup, pemulihan database, dan r
 
 ## 2. Pengamanan Pengguna MySQL, Konfigurasi `.env` Produksi & Cache Konfigurasi
 
-1. **Beri kata sandi pada akun `root` MySQL dan buat pengguna khusus aplikasi (`koat_app`)** yang hanya memiliki hak pada database `koat_cafe_v13` (dan `koat_cafe_v13_restore_check` untuk uji pemulihan):
+1. **Beri kata sandi pada akun `root` MySQL, buat pengguna khusus aplikasi (`koat_app`), serta pengguna khusus backup (`koat_backup`)** pada database `koat_cafe_v13`:
    ```sql
    -- Jalankan di konsol MySQL (mysql -u root):
    ALTER USER 'root'@'localhost' IDENTIFIED BY '<kata-sandi-root-mysql>';
@@ -42,9 +42,23 @@ Dokumen satu halaman untuk instalasi, restart, backup, pemulihan database, dan r
        ON `koat_cafe_v13`.* TO 'koat_app'@'127.0.0.1';
    GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
        ON `koat_cafe_v13`.* TO 'koat_app'@'localhost';
+
+   CREATE USER IF NOT EXISTS 'koat_backup'@'127.0.0.1' IDENTIFIED BY '<kata-sandi-db-koat-backup>';
+   CREATE USER IF NOT EXISTS 'koat_backup'@'localhost' IDENTIFIED BY '<kata-sandi-db-koat-backup>';
+
+   GRANT SELECT, SHOW VIEW, TRIGGER ON `koat_cafe_v13`.* TO 'koat_backup'@'127.0.0.1';
+   GRANT SELECT, SHOW VIEW, TRIGGER ON `koat_cafe_v13`.* TO 'koat_backup'@'localhost';
    FLUSH PRIVILEGES;
    ```
-2. Sesuaikan `.env` di `C:\laragon\www\koat-cafe-v13\.env` mengikuti acuan `.env.production.example`:
+   Bukti 7 November 2026 (F-C3) pada MySQL 8.0.30 menunjukkan bahwa `mysqldump --no-tablespaces` dengan hak minimal `SELECT, SHOW VIEW, TRIGGER` menghasilkan dump utuh (kode keluar 0, trigger dan view ikut), sedangkan hak `koat_app` gagal bila skema memiliki view atau trigger.
+
+2. **Buat berkas opsi MySQL khusus backup (`C:\ProgramData\KoatCafe\backup.cnf`)** sebagai **Administrator** (skrip meminta kata sandi `koat_backup` secara tersembunyi, menulis UTF-8 tanpa BOM, dan membatasi ACL hanya untuk `SYSTEM` serta `Administrators`):
+   ```powershell
+   cd C:\laragon\www\koat-cafe-v13
+   powershell -ExecutionPolicy Bypass -File .\scripts\deploy\buat-berkas-opsi-backup.ps1
+   ```
+
+3. Sesuaikan `.env` di `C:\laragon\www\koat-cafe-v13\.env` mengikuti acuan `.env.production.example`:
    ```dotenv
    APP_ENV=production
    APP_DEBUG=false
@@ -54,8 +68,11 @@ Dokumen satu halaman untuk instalasi, restart, backup, pemulihan database, dan r
    DB_PASSWORD=<kata-sandi-db-koat-app>
    SESSION_DOMAIN=
    KOAT_ABSEN_IP_DIIZINKAN=127.0.0.1,::1
+   KOAT_BACKUP_AKTIF=true
+   KOAT_BACKUP_FOLDER="D:\BackupKoatCafe"
+   KOAT_BACKUP_OPSI="C:\ProgramData\KoatCafe\backup.cnf"
    ```
-3. Bangun aset frontend dan aktifkan cache konfigurasi produksi:
+4. Bangun aset frontend dan aktifkan cache konfigurasi produksi:
    ```powershell
    cd C:\laragon\www\koat-cafe-v13
    npm run build
@@ -67,26 +84,33 @@ Dokumen satu halaman untuk instalasi, restart, backup, pemulihan database, dan r
 
 ---
 
-## 3. Pendaftaran Task Scheduler & Perilaku pada PC yang Dimatikan Setiap Malam (F-38)
+## 3. Pendaftaran Task Scheduler & Perilaku pada PC yang Dimatikan Setiap Malam (F-38, F-C4)
 
-PC kasir dimatikan setiap malam setelah kafe tutup. Agar penandaan alpa dan backup database tidak pernah terlewat walau PC mati pada tengah malam:
+PC kasir dimatikan setiap malam setelah kafe tutup. Agar penandaan alpa dan backup database memiliki perlindungan berlapis:
 - `koat:tandai-alpa` dijadwalkan setiap jam (`hourly()`, `0 * * * *`) di Laravel Scheduler dan bersifat idempoten.
-- Skrip `daftarkan-scheduler.ps1` mendaftarkan tiga tugas Windows yang berjalan sebagai akun `SYSTEM` (tanpa jendela berkedip, `StartWhenAvailable`, batas 10 menit, dan tidak menjalankan dua instans sekaligus):
+- Jaring pengaman backup di Laravel Scheduler (`routes/console.php`) juga memanggil `backup-db.ps1 -LewatiBilaHariIniAda` setiap jam bila `KOAT_BACKUP_AKTIF=true`.
+- Skrip `daftarkan-scheduler.ps1` mendaftarkan tiga tugas Windows yang berjalan sebagai akun `SYSTEM` (tanpa jendela berkedip, `StartWhenAvailable`, batas 10 menit, percobaan ulang `-RestartCount 3` tiap 10 menit, dan tidak menjalankan dua instans sekaligus):
   1. `KoatCafe-ScheduleRun`: dipicu saat PC menyala (`AtStartup`) dan diulang setiap 1 menit (`php artisan schedule:run`).
-  2. `KoatCafe-AlpaSaatNyala`: dipicu saat PC menyala dengan tunda 2 menit (`php artisan koat:tandai-alpa`), sehingga jadwal shift kemarin yang belum absen langsung ditandai alpa pagi harinya.
-  3. `KoatCafe-Backup`: dipicu setiap hari pukul `00:30` **dan** saat PC menyala dengan tunda 5 menit menggunakan saklar `-LewatiBilaHariIniAda`. Bila PC mati pukul `00:30`, backup tetap otomatis berjalan 5 menit setelah PC dinyalakan pagi hari; bila backup hari itu sudah ada, skrip keluar dengan aman tanpa menduplikasi berkas.
+  2. `KoatCafe-AlpaSaatNyala`: dipicu saat PC menyala dengan tunda 2 menit (`php artisan koat:tandai-alpa`), sehingga jadwal shift kemarin yang belum absen ditandai alpa setelah MySQL siap.
+  3. `KoatCafe-Backup`: dipicu setiap hari pukul `00:30` **dan** saat PC menyala dengan tunda 5 menit menggunakan `-BerkasOpsi "C:\ProgramData\KoatCafe\backup.cnf"` serta saklar `-LewatiBilaHariIniAda`. **Catatan jujur:** tugas saat-menyala (`AtStartup`) hanya berhasil bila MySQL sudah hidup, dan MySQL milik Laragon baru hidup setelah Laragon berjalan (biasanya setelah login Windows). Bila pada menit ke-5 MySQL belum hidup, pengaturan percobaan ulang Task Scheduler (3 kali tiap 10 menit) serta jaring pengaman per jam di Laravel Scheduler akan mencoba kembali setelah staf login dan Laragon menyalakan `mysqld`; bila backup utuh hari itu sudah ada, skrip keluar dengan aman (`BACKUP_SKIP`).
 
-Jalankan PowerShell **sebagai Administrator** untuk mendaftarkan ketiga tugas tersebut:
+Jalankan PowerShell **sebagai Administrator** (pastikan `C:\ProgramData\KoatCafe\backup.cnf` sudah dibuat pada Bagian 2 langkah 2) untuk mendaftarkan ketiga tugas tersebut:
 
 ```powershell
 cd C:\laragon\www\koat-cafe-v13
-powershell -ExecutionPolicy Bypass -File .\scripts\deploy\daftarkan-scheduler.ps1 -FolderBackup "D:\BackupKoatCafe"
+powershell -ExecutionPolicy Bypass -File .\scripts\deploy\daftarkan-scheduler.ps1 `
+    -FolderBackup "D:\BackupKoatCafe" `
+    -BerkasOpsiBackup "C:\ProgramData\KoatCafe\backup.cnf"
 ```
 
-Cek status tugas terdaftar:
+Pastikan proses `mysqld` sudah hidup dan cek status tugas terdaftar:
 ```powershell
+Get-Process mysqld
 Get-ScheduledTask -TaskName "KoatCafe-*"
 ```
+
+Daftar periksa pasca-instalasi:
+- [ ] **Uji setelah reboot di PC kasir** (*belum diverifikasi*): nyalakan ulang PC kasir, login ke Windows hingga Laragon menjalankan `mysqld` (`Get-Process mysqld`), lalu pastikan berkas backup utuh hari ini terbentuk di `D:\BackupKoatCafe`.
 
 ---
 
@@ -111,15 +135,14 @@ Folder tujuan backup (`D:\BackupKoatCafe`) **wajib berada di media penyimpanan e
 Get-Volume | Select-Object DriveLetter, FileSystemLabel, DriveType, HealthStatus, SizeRemaining
 Test-Path "D:\BackupKoatCafe"
 ```
-Jalankan backup manual (kata sandi dikirim lewat variabel lingkungan `MYSQL_PWD` di dalam skrip, retensi bawaan menghapus berkas backup yang lebih tua dari 30 hari):
+Jalankan backup manual menggunakan berkas opsi `koat_backup` (`-BerkasOpsi`, bukan `koat_app` dan bukan `root`; retensi bawaan menghapus berkas backup yang lebih tua dari 30 hari setelah backup utuh hari ini terverifikasi dan selalu menyisakan minimal 3 berkas terbaru):
 ```powershell
 cd C:\laragon\www\koat-cafe-v13
 powershell -ExecutionPolicy Bypass -File .\scripts\deploy\backup-db.ps1 `
     -FolderTujuan "D:\BackupKoatCafe" `
-    -DbUser "koat_app" `
-    -DbPassword "<kata-sandi-db-koat-app>"
+    -BerkasOpsi "C:\ProgramData\KoatCafe\backup.cnf"
 ```
-Skrip memverifikasi ukuran berkas dan penanda `Dump completed` sebelum mencetak `BACKUP_OK`.
+Skrip memanggil `mysqldump --defaults-extra-file=... --no-tablespaces`, memverifikasi ukuran berkas ($\ge$ 512 byte) dan penanda `Dump completed` sebelum mencetak `BACKUP_OK`, serta menghapus berkas parsial bila pencadangan gagal.
 
 ### B. Menguji Pemulihan ke Database Pemeriksaan (`koat_cafe_v13_restore_check`)
 `restore-db.ps1` secara bawaan menolak memulihkan ke database yang namanya tidak berakhiran `_restore_check`:

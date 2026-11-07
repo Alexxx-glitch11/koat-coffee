@@ -72,6 +72,7 @@ class AturanBisnisException extends RuntimeException
     public const SAW_BELUM_DIJALANKAN = 'saw_belum_dijalankan';
     public const SAW_USANG = 'saw_usang';
     public const NILAI_MANUAL_KOSONG = 'nilai_manual_kosong';
+    public const TIDAK_ADA_YANG_DIPERINGKAT = 'tidak_ada_yang_diperingkat';
 
     public function __construct(
         public readonly string $kode,

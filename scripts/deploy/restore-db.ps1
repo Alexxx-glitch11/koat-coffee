@@ -42,22 +42,28 @@ $argDasar = @(
     "--default-character-set=utf8mb4"
 )
 
-if (-not [string]::IsNullOrEmpty($DbPassword)) {
-    $argDasar += "--password=$DbPassword"
-}
+# Kata sandi MySQL dikirim lewat variabel lingkungan MYSQL_PWD (dipulihkan di finally), bukan --password= di baris perintah.
+$mysqlPwdLama = $env:MYSQL_PWD
+try {
+    if (-not [string]::IsNullOrEmpty($DbPassword)) {
+        $env:MYSQL_PWD = $DbPassword
+    }
 
-# Buat database tujuan bila belum ada
-& $mysqlExe @argDasar -e "CREATE DATABASE IF NOT EXISTS ``$DatabaseTujuan`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-if ($LASTEXITCODE -ne 0) {
-    throw "Gagal menyiapkan database tujuan $DatabaseTujuan"
-}
+    # Buat database tujuan bila belum ada
+    & $mysqlExe @argDasar -e "CREATE DATABASE IF NOT EXISTS ``$DatabaseTujuan`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Gagal menyiapkan database tujuan $DatabaseTujuan"
+    }
 
-# Impor berkas SQL menggunakan opsi source agar aman untuk berkas besar
-$pathMaju = ($BerkasSql -replace '\\', '/')
-& $mysqlExe @argDasar $DatabaseTujuan -e "SOURCE $pathMaju;"
-if ($LASTEXITCODE -ne 0) {
-    throw "Pemulihan database gagal dengan kode keluar $LASTEXITCODE"
-}
+    # Impor berkas SQL menggunakan opsi source agar aman untuk berkas besar
+    $pathMaju = ($BerkasSql -replace '\\', '/')
+    & $mysqlExe @argDasar $DatabaseTujuan -e "SOURCE $pathMaju;"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Pemulihan database gagal dengan kode keluar $LASTEXITCODE"
+    }
 
-$jumlahTabel = & $mysqlExe @argDasar -N -s $DatabaseTujuan -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$DatabaseTujuan';"
-Write-Output "RESTORE_OK: $DatabaseTujuan ($jumlahTabel tabel terpulihkan)"
+    $jumlahTabel = & $mysqlExe @argDasar -N -s $DatabaseTujuan -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$DatabaseTujuan';"
+    Write-Output "RESTORE_OK: $DatabaseTujuan ($jumlahTabel tabel terpulihkan)"
+} finally {
+    $env:MYSQL_PWD = $mysqlPwdLama
+}
