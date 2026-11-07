@@ -260,3 +260,32 @@ TEMUAN DI LUAR TUGAS (hanya dilaporkan, tidak dikerjakan):
 2. Jalankan sendiri `Get-ChildItem Env:DB_*`, `php artisan test`, dan skrip konkurensi.
 3. Kirim ke peninjau: laporan agen, keluaran skrip pemeriksa, keluaran perintah di atas, dan isi file yang berubah.
 4. Hanya setelah peninjau menyatakan lulus, pemilik me-merge dan menyatakan tugas berikutnya boleh dimulai.
+
+
+---
+
+## T13C: ketahanan deployment dan finalisasi (ditambahkan 7 November 2026)
+
+Latar: tinjauan T13B menemukan bahwa backup terjadwal tidak punya kredensial yang valid setelah penguatan MySQL, hak `koat_app` tidak cukup untuk `mysqldump` bila skema punya view atau trigger, backup tidak dicoba ulang saat MySQL belum hidup, dan finalisasi bisa membekukan periode tanpa hasil SAW. Keputusan terkait: F-C1, F-C2, F-C3, F-C4, F-34, F-38.
+
+**R13C-1: finalisasi tidak boleh menutup periode yang tidak punya peringkat (F-C1).** Di `SawService::finalisasiPeriode`, setelah pemeriksaan (c) `NILAI_MANUAL_KOSONG` dan sebelum (a), bila tidak ada satu pun penilaian yang ikut peringkat (definisi sama dengan T13B, termasuk bila periode tidak punya penilaian sama sekali), lempar `AturanBisnisException` dengan kode baru `TIDAK_ADA_YANG_DIPERINGKAT` dan pesan yang jelas bagi manajer. Status periode dan penilaian tidak berubah. Tes: (i) semua penilaian gugur data otomatis ditolak dan status tidak berubah; (ii) periode tanpa penilaian ditolak; (iii) satu penilaian yang ikut peringkat tetap berperilaku seperti sebelumnya; (iv) galat tampil sebagai pesan kilat, bukan 500. Tes lama SawServiceTest yang terkena aturan ini boleh diadaptasi HANYA dengan menambah data pembanding (misalnya satu barista yang lolos penuh) sehingga setiap assertion lama tetap ada dan tidak dilemahkan; tulis sebelum dan sesudahnya di laporan.
+
+**R13C-2: skrip backup memakai pengguna khusus dan opsi yang terbukti (F-C2, F-C3).** Di `scripts/deploy/backup-db.ps1`: tambah parameter `-BerkasOpsi`. Bila diisi, tambahkan `--defaults-extra-file=<jalur>` sebagai argumen PERTAMA `mysqldump` dan jangan menambahkan `--user`; kata sandi lewat `MYSQL_PWD` tetap didukung untuk pemakaian manual. Tambah `--no-tablespaces` pada semua pemanggilan `mysqldump`. Pertahankan `--single-transaction`, `--routines`, `--triggers`, dan verifikasi `Dump completed`.
+
+**R13C-3: skrip pembuat berkas opsi backup.** Buat `scripts/deploy/buat-berkas-opsi-backup.ps1`, yang menolak berjalan tanpa hak Administrator. Skrip meminta kata sandi `koat_backup` lewat `Read-Host -AsSecureString` (tidak pernah menampilkannya), menulis `C:\ProgramData\KoatCafe\backup.cnf` berisi bagian `[client]` dengan `user=koat_backup`, `host=127.0.0.1`, `port=3306`, dan `password` yang dikutip dengan benar, lalu membatasi hak akses berkas hanya untuk SYSTEM dan Administrators (nonaktifkan pewarisan). Pisahkan fungsi yang menyusun isi berkas dari bagian yang mengubah ACL, supaya penyusunan isi bisa diuji ke folder sementara. Bagian ACL dan penulisan ke ProgramData TIDAK dijalankan di mesin dev: tulis "tidak diverifikasi".
+
+**R13C-4: penjadwalan yang tahan MySQL belum hidup (F-C4).**
+- `scripts/deploy/daftarkan-scheduler.ps1`: parameter baru `-BerkasOpsiBackup` (bawaan `C:\ProgramData\KoatCafe\backup.cnf`), diteruskan ke tugas `KoatCafe-Backup` sebagai `-BerkasOpsi`; skrip berhenti dengan pesan jelas bila berkas itu tidak ada. Semua tugas diberi `-RestartCount 3` dan `-RestartInterval` 10 menit pada pengaturannya.
+- `routes/console.php` dan `config/koat.php`: tambah jaring pengaman di Laravel Scheduler yang menjalankan skrip backup tiap jam dengan `-LewatiBilaHariIniAda`, `withoutOverlapping()`, dan hanya bila `config('koat.backup.aktif')` bernilai true (env `KOAT_BACKUP_AKTIF`, bawaan false; folder dan berkas opsi dari env `KOAT_BACKUP_FOLDER` dan `KOAT_BACKUP_OPSI`). Tambahkan ketiga variabel ke `.env.production.example` (aktif bernilai true). Tes memastikan entri itu tidak akan dijalankan saat nonaktif (misalnya lewat filtersPass).
+
+**R13C-5: backup tidak boleh gagal diam-diam (F-C4).** Di `backup-db.ps1`:
+- `-LewatiBilaHariIniAda` hanya menghitung berkas hari ini yang UTUH (ukuran minimal 512 byte dan 5 baris terakhir memuat `Dump completed`). Berkas parsial tidak dianggap.
+- Bila `mysqldump` atau verifikasi gagal, hapus berkas parsial yang baru dibuat oleh pemanggilan itu (hanya yang itu), lalu lempar galat.
+- Retensi (`-HapusLebihDariHari`) hanya dijalankan SESUDAH ada backup utuh hari ini (baru dibuat atau sudah ada), tidak pernah sebelum atau saat gagal, dan selalu menyisakan paling sedikit 3 berkas backup terbaru yang cocok pola.
+- Tes di folder sementara %TEMP% dengan berkas palsu dan `-MysqlBinDir` menunjuk folder sementara KOSONG sehingga `mysqldump` tidak pernah berjalan: (i) berkas hari ini parsial tidak menghasilkan `BACKUP_SKIP` dan kode keluar bukan 0; (ii) setelah kegagalan, berkas lama TIDAK terhapus; (iii) berkas hari ini utuh menghasilkan `BACKUP_SKIP` dan retensi berjalan; (iv) retensi tidak menyisakan kurang dari 3 berkas.
+
+**R13C-6: runbook dan pemulihan.**
+- `docs/RUNBOOK_PC_KASIR.md`: tambah langkah membuat pengguna `koat_backup` ('127.0.0.1' dan 'localhost') dengan `GRANT SELECT, SHOW VIEW, TRIGGER ON koat_cafe_v13.*`, langkah menjalankan `buat-berkas-opsi-backup.ps1`, dan contoh backup manual yang memakai `-BerkasOpsi` (bukan `koat_app`, bukan `root`). Jelaskan bukti 7 November 2026 (F-C3) dengan satu kalimat singkat. Ganti klaim bahwa backup "tetap otomatis berjalan" dengan penjelasan jujur: tugas saat-menyala hanya berhasil bila MySQL sudah hidup, dan MySQL milik Laragon baru hidup setelah Laragon berjalan (biasanya setelah login Windows). Sertakan perintah memeriksa `Get-Process mysqld` dan satu butir "uji setelah reboot di PC kasir" yang ditandai belum diverifikasi.
+- `scripts/deploy/restore-db.ps1`: kirim kata sandi lewat `MYSQL_PWD` (dipulihkan di `finally`), bukan `--password=`. Penjaga `_restore_check` tidak berubah.
+
+**Larangan T13C:** jangan menjalankan skrip deploy terhadap mesin atau database nyata (tidak ada pendaftaran tugas, tidak ada pembuatan pengguna MySQL, tidak ada penulisan ke ProgramData). Pemeriksaan sintaks lewat parser PowerShell (`ParseFile`) boleh. Jangan mengubah patokan SAW atau ambang predikat, dokumen terkunci, migration, atau file di luar LINGKUP T13C. Contoh kata sandi hanya penampung.

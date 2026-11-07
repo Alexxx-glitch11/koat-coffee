@@ -94,3 +94,13 @@ menilai orang sungguhan. **TERBUKA** = belum diputuskan, ada default aman. **ASU
 | A-08 | Void berkategori "lainnya" tidak dihitung sebagai kesalahan |
 | A-09 | Remake dicatat per pesanan, bukan per item |
 | A-10 | Putaran sejawat dihitung server: putaran 1 = 14 hari pertama periode, putaran 2 = sisanya; putaran boleh diisi sejak mulai sampai periode final |
+
+
+## Keputusan tambahan T13C (7 November 2026)
+
+| ID | Keputusan | Status |
+|---|---|---|
+| F-C1 | Finalisasi periode DIBLOKIR bila tidak ada satu pun penilaian yang ikut peringkat pada periode itu (kode galat `TIDAK_ADA_YANG_DIPERINGKAT`), supaya periode awal dengan data kurang tidak tertutup permanen | FINAL |
+| F-C2 | Backup terjadwal memakai pengguna MySQL khusus `koat_backup` dengan hak SELECT, SHOW VIEW, TRIGGER pada `koat_cafe_v13.*`, bukan `root` dan bukan `koat_app`. Kredensialnya dibaca dari berkas opsi MySQL yang hanya dapat dibaca SYSTEM dan Administrators | FINAL |
+| F-C3 | `mysqldump` memakai `--no-tablespaces`. Terbukti 7 November 2026 pada MySQL 8.0.30: dengan hak minimal F-C2 dump utuh (kode keluar 0, trigger dan view ikut); hak `koat_app` pada runbook lama gagal bila skema punya view atau trigger | FINAL |
+| F-C4 | Backup tidak boleh gagal diam-diam: percobaan ulang saat MySQL belum hidup, berkas parsial dihapus, retensi hanya sesudah backup baru terverifikasi, dan selalu menyisakan minimal 3 backup terbaru | FINAL |

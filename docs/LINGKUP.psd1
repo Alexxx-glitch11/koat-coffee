@@ -58,6 +58,24 @@
                 'tests/Feature/DeploymentCommandTest.php'
             )
         }
+        'T13C' = @{
+            File = @(
+                'scripts/deploy/*',
+                'docs/RUNBOOK_PC_KASIR.md',
+                '.env.production.example',
+                'routes/console.php',
+                'config/koat.php',
+                'app/Console/Commands/*',
+                'app/Services/SawService.php',
+                'app/Exceptions/AturanBisnisException.php',
+                'tests/Feature/*'
+            )
+            TesLamaBolehDiadaptasi = @(
+                'tests/Feature/SawServiceTest.php',
+                'tests/Feature/PenilaianDssUiTest.php',
+                'tests/Feature/DeploymentCommandTest.php'
+            )
+        }
         'T10' = @{
             File = @(
                 'app/Http/Controllers/RemakeController.php',
