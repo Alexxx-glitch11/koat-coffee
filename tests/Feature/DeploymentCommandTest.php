@@ -267,6 +267,7 @@ class DeploymentCommandTest extends TestCase
 
         $this->assertSame('0 * * * *', $eventBackup->expression);
         $this->assertTrue($eventBackup->withoutOverlapping);
+        $this->assertSame(30, $eventBackup->expiresAt);
         $this->assertStringContainsString('-LewatiBilaHariIniAda', (string) $eventBackup->command);
         $this->assertStringNotContainsString('DbPassword', (string) $eventBackup->command);
 
@@ -381,5 +382,40 @@ class DeploymentCommandTest extends TestCase
         $this->assertStringContainsString('KOAT_BACKUP_AKTIF=true', $isiEnv);
         $this->assertStringContainsString('KOAT_BACKUP_FOLDER=', $isiEnv);
         $this->assertStringContainsString('KOAT_BACKUP_OPSI=', $isiEnv);
+
+        // Rev-2: uji urutan teks pada bagian utama buat-berkas-opsi-backup.ps1 (bukan uji perilaku ACL runtime):
+        // pemanggilan pengunci folder (Set-AclFolderOpsiBackup) muncul sebelum penulis berkas (Write-BerkasOpsiBackupTanpaBom),
+        // diikuti pengunci berkas (Set-AclBerkasOpsiBackup) dan pengosongan $plainPwd = $null di blok finally.
+        $isiBuatOpsi = (string) file_get_contents(base_path('scripts/deploy/buat-berkas-opsi-backup.ps1'));
+        $posReadHost = strpos($isiBuatOpsi, 'Read-Host');
+        $this->assertNotFalse($posReadHost);
+        $bagianUtamaOpsi = substr($isiBuatOpsi, (int) $posReadHost);
+        $posKunciFolder = strpos($bagianUtamaOpsi, 'Set-AclFolderOpsiBackup -FolderTujuan');
+        $posTulisBerkas = strpos($bagianUtamaOpsi, 'Write-BerkasOpsiBackupTanpaBom');
+        $posKunciBerkas = strpos($bagianUtamaOpsi, 'Set-AclBerkasOpsiBackup -JalurTujuan');
+        $this->assertNotFalse($posKunciFolder);
+        $this->assertNotFalse($posTulisBerkas);
+        $this->assertNotFalse($posKunciBerkas);
+        $this->assertLessThan($posTulisBerkas, $posKunciFolder);
+        $this->assertLessThan($posKunciBerkas, $posTulisBerkas);
+        $this->assertStringContainsString('$plainPwd = $null', $bagianUtamaOpsi);
+
+        // Rev-4: uji urutan teks pada daftarkan-scheduler.ps1: pemeriksaan hak Administrator sebelum Test-Path $BerkasOpsiBackup
+        $posAdminScheduler = strpos($isiScheduler, 'WindowsBuiltInRole]::Administrator');
+        $posTestPathOpsi = strpos($isiScheduler, 'Test-Path -LiteralPath $BerkasOpsiBackup');
+        $this->assertNotFalse($posAdminScheduler);
+        $this->assertNotFalse($posTestPathOpsi);
+        $this->assertLessThan($posTestPathOpsi, $posAdminScheduler);
+
+        // Rev-5 & Rev-6: pemeriksaan teks runbook dan pesan galat backup-db.ps1
+        $this->assertStringContainsString('(minimal 512 byte)', $isiRunbook);
+        $this->assertStringContainsString('`Removable`', $isiRunbook);
+        $this->assertStringNotContainsString('` Removable`', $isiRunbook);
+        $this->assertStringContainsString('GRANT SHOW_ROUTINE ON *.*', $isiRunbook);
+        $this->assertStringContainsString('Run as Administrator', $isiRunbook);
+
+        $isiBackupPs1 = (string) file_get_contents(base_path('scripts/deploy/backup-db.ps1'));
+        $this->assertStringContainsString('Berkas opsi MySQL tidak ditemukan di: $BerkasOpsi', $isiBackupPs1);
+        $this->assertStringContainsString('Administrator', $isiBackupPs1);
     }
 }

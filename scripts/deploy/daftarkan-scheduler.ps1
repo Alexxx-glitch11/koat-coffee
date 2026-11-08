@@ -7,16 +7,16 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# R13C-4: pastikan berkas opsi kredensial backup MySQL sudah tersedia sebelum mendaftarkan tugas.
-if (-not (Test-Path -LiteralPath $BerkasOpsiBackup)) {
-    throw "Berkas opsi backup MySQL tidak ditemukan di '$BerkasOpsiBackup'. Jalankan scripts\deploy\buat-berkas-opsi-backup.ps1 terlebih dahulu."
-}
-
-# Wajib dijalankan sebagai Administrator agar dapat mendaftarkan tugas dengan akun SYSTEM dan pemicu AtStartup.
+# Wajib dijalankan sebagai Administrator terlebih dahulu (folder berkas opsi backup terkunci untuk pengguna biasa).
 $identitas = [Security.Principal.WindowsIdentity]::GetCurrent()
 $prinsipal = New-Object Security.Principal.WindowsPrincipal($identitas)
 if (-not $prinsipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw "Skrip ini wajib dijalankan dengan hak Administrator (Run as Administrator)."
+}
+
+# R13C-4: pastikan berkas opsi kredensial backup MySQL sudah tersedia sebelum mendaftarkan tugas.
+if (-not (Test-Path -LiteralPath $BerkasOpsiBackup)) {
+    throw "Berkas opsi backup MySQL tidak ditemukan di '$BerkasOpsiBackup'. Jalankan scripts\deploy\buat-berkas-opsi-backup.ps1 terlebih dahulu."
 }
 
 if ([string]::IsNullOrWhiteSpace($PhpExe)) {

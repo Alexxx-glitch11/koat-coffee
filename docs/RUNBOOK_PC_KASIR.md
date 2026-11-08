@@ -50,7 +50,7 @@ Dokumen satu halaman untuk instalasi, restart, backup, pemulihan database, dan r
    GRANT SELECT, SHOW VIEW, TRIGGER ON `koat_cafe_v13`.* TO 'koat_backup'@'localhost';
    FLUSH PRIVILEGES;
    ```
-   Bukti 7 November 2026 (F-C3) pada MySQL 8.0.30 menunjukkan bahwa `mysqldump --no-tablespaces` dengan hak minimal `SELECT, SHOW VIEW, TRIGGER` menghasilkan dump utuh (kode keluar 0, trigger dan view ikut), sedangkan hak `koat_app` gagal bila skema memiliki view atau trigger.
+   Bukti 7 November 2026 (F-C3) pada MySQL 8.0.30 menunjukkan bahwa `mysqldump --no-tablespaces` dengan hak minimal `SELECT, SHOW VIEW, TRIGGER` menghasilkan dump utuh (kode keluar 0, trigger dan view ikut), sedangkan hak `koat_app` gagal bila skema memiliki view atau trigger. Catatan: skema saat ini tidak memiliki stored routine; bila kelak ada stored routine, pengguna `koat_backup` memerlukan tambahan `GRANT SHOW_ROUTINE ON *.*` (MySQL 8.0.20 ke atas) agar `--routines` mencakup definisinya.
 
 2. **Buat berkas opsi MySQL khusus backup (`C:\ProgramData\KoatCafe\backup.cnf`)** sebagai **Administrator** (skrip meminta kata sandi `koat_backup` secara tersembunyi, menulis UTF-8 tanpa BOM, dan membatasi ACL hanya untuk `SYSTEM` serta `Administrators`):
    ```powershell
@@ -69,9 +69,10 @@ Dokumen satu halaman untuk instalasi, restart, backup, pemulihan database, dan r
    SESSION_DOMAIN=
    KOAT_ABSEN_IP_DIIZINKAN=127.0.0.1,::1
    KOAT_BACKUP_AKTIF=true
-   KOAT_BACKUP_FOLDER="D:\BackupKoatCafe"
-   KOAT_BACKUP_OPSI="C:\ProgramData\KoatCafe\backup.cnf"
+   KOAT_BACKUP_FOLDER='D:\BackupKoatCafe'
+   KOAT_BACKUP_OPSI='C:\ProgramData\KoatCafe\backup.cnf'
    ```
+   Gunakan tanda kutip tunggal pada nilai jalur Windows (`KOAT_BACKUP_FOLDER` dan `KOAT_BACKUP_OPSI`), karena tanda kutip ganda membuat karakter backslash (`\`) dibaca sebagai urutan escape oleh parser `.env` sehingga aplikasi gagal dimuat.
 4. Bangun aset frontend dan aktifkan cache konfigurasi produksi:
    ```powershell
    cd C:\laragon\www\koat-cafe-v13
@@ -130,11 +131,12 @@ Bila aplikasi di PC kasir terasa lambat atau tidak merespons:
 ## 5. Backup Manual & Pemulihan Database (Diujikan Nyata)
 
 ### A. Memastikan Media Eksternal & Menjalankan Backup
-Folder tujuan backup (`D:\BackupKoatCafe`) **wajib berada di media penyimpanan eksternal** (flashdisk atau drive eksternal terpisah dari disk sistem `C:`), agar cadangan data selamat bila SSD/HDD utama PC kasir rusak. Pastikan media eksternal terpasang dan terdeteksi sebagai drive ` Removable` / eksternal sebelum backup:
+Folder tujuan backup (`D:\BackupKoatCafe`) **wajib berada di media penyimpanan eksternal** (flashdisk atau drive eksternal terpisah dari disk sistem `C:`), agar cadangan data selamat bila SSD/HDD utama PC kasir rusak. Pastikan media eksternal terpasang dan terdeteksi sebagai drive `Removable` / eksternal sebelum backup:
 ```powershell
 Get-Volume | Select-Object DriveLetter, FileSystemLabel, DriveType, HealthStatus, SizeRemaining
 Test-Path "D:\BackupKoatCafe"
 ```
+**PENTING:** Perintah backup manual di bawah ini (serta Bagian 5B/5C bila memakai berkas opsi) **wajib dijalankan dari jendela PowerShell yang dibuka dengan "Run as Administrator"**, karena folder dan berkas `C:\ProgramData\KoatCafe\backup.cnf` hanya dapat dibaca oleh `SYSTEM` dan `Administrators`.
 Jalankan backup manual menggunakan berkas opsi `koat_backup` (`-BerkasOpsi`, bukan `koat_app` dan bukan `root`; retensi bawaan menghapus berkas backup yang lebih tua dari 30 hari setelah backup utuh hari ini terverifikasi dan selalu menyisakan minimal 3 berkas terbaru):
 ```powershell
 cd C:\laragon\www\koat-cafe-v13
@@ -142,7 +144,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\deploy\backup-db.ps1 `
     -FolderTujuan "D:\BackupKoatCafe" `
     -BerkasOpsi "C:\ProgramData\KoatCafe\backup.cnf"
 ```
-Skrip memanggil `mysqldump --defaults-extra-file=... --no-tablespaces`, memverifikasi ukuran berkas ($\ge$ 512 byte) dan penanda `Dump completed` sebelum mencetak `BACKUP_OK`, serta menghapus berkas parsial bila pencadangan gagal.
+Skrip memanggil `mysqldump --defaults-extra-file=... --no-tablespaces`, memverifikasi ukuran berkas (minimal 512 byte) dan penanda `Dump completed` sebelum mencetak `BACKUP_OK`, serta menghapus berkas parsial bila pencadangan gagal.
 
 ### B. Menguji Pemulihan ke Database Pemeriksaan (`koat_cafe_v13_restore_check`)
 `restore-db.ps1` secara bawaan menolak memulihkan ke database yang namanya tidak berakhiran `_restore_check`:

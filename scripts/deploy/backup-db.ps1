@@ -92,7 +92,7 @@ if ($HanyaCetakArgumen) {
 }
 
 if ((-not [string]::IsNullOrWhiteSpace($BerkasOpsi)) -and (-not (Test-Path -LiteralPath $BerkasOpsi))) {
-    throw "Berkas opsi MySQL tidak ditemukan di: $BerkasOpsi"
+    throw "Berkas opsi MySQL tidak ditemukan di: $BerkasOpsi (berkas tersebut hanya dapat dibaca Administrator; jalankan skrip ini sebagai Administrator / Run as Administrator)."
 }
 
 if (-not (Test-Path -LiteralPath $FolderTujuan)) {

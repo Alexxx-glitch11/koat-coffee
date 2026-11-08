@@ -29,5 +29,5 @@ Artisan::command('inspire', function () {
     '-LewatiBilaHariIniAda',
 ])
     ->hourly()
-    ->withoutOverlapping()
+    ->withoutOverlapping(30)
     ->when(fn (): bool => (bool) config('koat.backup.aktif', false));

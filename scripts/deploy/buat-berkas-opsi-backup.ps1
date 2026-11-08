@@ -58,25 +58,41 @@ function Write-BerkasOpsiBackupTanpaBom {
     [System.IO.File]::WriteAllText($JalurTujuan, $isi, $utf8TanpaBom)
 }
 
+function Set-AclFolderOpsiBackup {
+    param(
+        [Parameter(Mandatory = $true)][string]$FolderTujuan
+    )
+
+    if ([string]::IsNullOrWhiteSpace($FolderTujuan)) {
+        return
+    }
+
+    if (-not (Test-Path -LiteralPath $FolderTujuan)) {
+        New-Item -ItemType Directory -Path $FolderTujuan -Force | Out-Null
+    }
+
+    # Gunakan SID agar tahan Windows berbahasa Indonesia:
+    # S-1-5-18 = SYSTEM, S-1-5-32-544 = Administrators.
+    # Matikan pewarisan (/inheritance:r) dan ganti hak eksplisit (/grant:r) dengan pewarisan objek/kontainer (OI)(CI)F
+    # SEBELUM berkas opsi ditulis agar BUILTIN\Users tidak pernah sempat membaca berkas baru.
+    & icacls.exe $FolderTujuan /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Gagal membatasi ACL folder opsi backup: $FolderTujuan (kode keluar $LASTEXITCODE)"
+    }
+}
+
 function Set-AclBerkasOpsiBackup {
     param(
         [Parameter(Mandatory = $true)][string]$JalurTujuan
     )
 
-    # Gunakan SID agar tahan Windows berbahasa Indonesia:
-    # S-1-5-18 = SYSTEM, S-1-5-32-544 = Administrators.
-    # Matikan pewarisan (/inheritance:r) dan ganti hak eksplisit (/grant:r) hanya untuk kedua SID tersebut.
-    $folderInduk = Split-Path -Parent $JalurTujuan
-    if (-not [string]::IsNullOrWhiteSpace($folderInduk) -and (Test-Path -LiteralPath $folderInduk)) {
-        & icacls.exe $folderInduk /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            throw "Gagal membatasi ACL folder opsi backup: $folderInduk (kode keluar $LASTEXITCODE)"
-        }
-    }
-
     & icacls.exe $JalurTujuan /inheritance:r /grant:r "*S-1-5-18:(F)" "*S-1-5-32-544:(F)" | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Gagal membatasi ACL berkas opsi backup: $JalurTujuan (kode keluar $LASTEXITCODE)"
+    $kodeIcacls = $LASTEXITCODE
+    if ($kodeIcacls -ne 0) {
+        if (Test-Path -LiteralPath $JalurTujuan) {
+            Remove-Item -LiteralPath $JalurTujuan -Force -ErrorAction SilentlyContinue
+        }
+        throw "Gagal membatasi ACL berkas opsi backup: $JalurTujuan (kode keluar $kodeIcacls)"
     }
 }
 
@@ -92,10 +108,19 @@ if (-not $prinsipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 
 $securePwd = Read-Host -Prompt "Masukkan kata sandi MySQL untuk pengguna '$DbUser'" -AsSecureString
 $bstr = [IntPtr]::Zero
+$plainPwd = $null
 try {
     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePwd)
     $plainPwd = [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
 
+    # 1. Buat folder induk dan kunci ACL folder lebih dulu sebelum menulis berkas berisi password
+    $folderIndukUtama = Split-Path -Parent $JalurBerkas
+    if (-not [string]::IsNullOrWhiteSpace($folderIndukUtama) -and (-not (Test-Path -LiteralPath $folderIndukUtama))) {
+        New-Item -ItemType Directory -Path $folderIndukUtama -Force | Out-Null
+    }
+    Set-AclFolderOpsiBackup -FolderTujuan $folderIndukUtama
+
+    # 2. Tulis berkas opsi tanpa BOM di dalam folder yang sudah terkunci
     Write-BerkasOpsiBackupTanpaBom `
         -JalurTujuan $JalurBerkas `
         -Password $plainPwd `
@@ -103,8 +128,17 @@ try {
         -HostDb $DbHost `
         -PortDb $DbPort
 
-    Set-AclBerkasOpsiBackup -JalurTujuan $JalurBerkas
+    # 3. Kunci ACL berkas; bila gagal, hapus berkas yang baru ditulis sebelum melempar galat
+    try {
+        Set-AclBerkasOpsiBackup -JalurTujuan $JalurBerkas
+    } catch {
+        if (Test-Path -LiteralPath $JalurBerkas) {
+            Remove-Item -LiteralPath $JalurBerkas -Force -ErrorAction SilentlyContinue
+        }
+        throw
+    }
 } finally {
+    $plainPwd = $null
     if ($bstr -ne [IntPtr]::Zero) {
         [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
     }
