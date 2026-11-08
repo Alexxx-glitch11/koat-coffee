@@ -10,6 +10,7 @@ use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KlasifikasiController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PenilaianController;
+use App\Http\Controllers\RemakeController;
 use App\Http\Controllers\SejawatKioskController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,6 +63,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [KasirController::class, 'index'])->name('index');
         Route::post('/pesanan', [KasirController::class, 'simpan'])->name('simpan');
         Route::post('/pesanan/{pesanan}/void', [KasirController::class, 'void'])->name('void');
+    });
+
+    // Pencatatan remake pesanan selesai oleh kasir atau manajer (R10-1, F-13: tanpa kategori).
+    Route::middleware('peran:kasir,manajer')->prefix('remake')->name('remake.')->group(function () {
+        Route::get('/', [RemakeController::class, 'index'])->name('index');
+        Route::post('/{pesanan}', [RemakeController::class, 'catat'])->name('catat');
     });
 
     // Pengelolaan shift, jadwal mingguan, izin penuh, koreksi alpa, dan koreksi pulang oleh admin.

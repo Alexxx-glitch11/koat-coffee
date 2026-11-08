@@ -72,6 +72,18 @@
                             </a>
                         @endif
 
+                        {{-- Catat Remake (Khusus Kasir & Manajer) --}}
+                        @if (auth()->user()->punyaPeran('kasir', 'manajer'))
+                            <a href="{{ route('remake.index') }}"
+                               title="Remake"
+                               class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs('remake.*') ? 'bg-orange-600 text-white shadow-sm' : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900' }}">
+                                <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                <span x-show="sidebarBuka" x-transition class="truncate">Remake</span>
+                            </a>
+                        @endif
+
                         {{-- Menu Manajerial: Penilaian & SAW (Khusus Manajer) --}}
                         @if (auth()->user()->punyaPeran('manajer'))
                             <a href="{{ route('penilaian.index') }}"
