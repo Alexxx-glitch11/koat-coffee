@@ -210,6 +210,12 @@
         <div class="flex-1 flex flex-col transition-all duration-300"
              :class="sidebarBuka ? 'md:ml-64' : 'md:ml-20'">
 
+            @if (\App\Models\Karyawan::query()->where('nama', 'like', '% [SIMULASI]')->exists())
+                <div role="status" class="bg-amber-500 text-stone-950 px-4 py-2 text-center text-xs font-extrabold tracking-wide border-b border-amber-600 shadow-sm">
+                    {{ 'DATA SIMULASI: data pada sistem ini adalah contoh, bukan data kafe.' }}
+                </div>
+            @endif
+
             {{-- Top Bar Header --}}
             <header class="sticky top-0 z-30 h-16 bg-white border-b border-stone-200 px-4 md:px-6 flex items-center justify-between shadow-sm">
                 <div class="flex items-center gap-3">
@@ -256,6 +262,12 @@
     </div>
 @else
     {{-- LAYOUT UNTUK GUEST / KIOSK PUBLIK TANPA LOGIN --}}
+    @if (\App\Models\Karyawan::query()->where('nama', 'like', '% [SIMULASI]')->exists())
+        <div role="status" class="bg-amber-500 text-stone-950 px-4 py-2 text-center text-xs font-extrabold tracking-wide border-b border-amber-600 shadow-sm">
+            {{ 'DATA SIMULASI: data pada sistem ini adalah contoh, bukan data kafe.' }}
+        </div>
+    @endif
+
     <header class="sticky top-0 z-30 bg-stone-900 text-stone-100 shadow-md">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
             <a href="{{ route('antrean.index') }}" class="flex items-center gap-2 text-lg font-black tracking-tight text-white">
