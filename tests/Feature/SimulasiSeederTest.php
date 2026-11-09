@@ -497,20 +497,36 @@ class SimulasiSeederTest extends BaseTestCase
             $this->assertNull($ringkasanUtama['nilai_mentah']['barista5@simulasi.test'][$kodeOtomatis]);
         }
         $this->assertArrayNotHasKey('barista5@simulasi.test', $ringkasanUtama['peringkat_patokan']);
+        $this->assertSame(0, $ringkasanUtama['jumlah_baris_hasil']['barista5@simulasi.test'] ?? 0);
 
-        // 4 barista diperingkat dengan Barista Satu di peringkat 1 dan Barista Empat di peringkat 4 (AC12-2).
-        $this->assertSame(1, $ringkasanUtama['peringkat_patokan']['barista1@simulasi.test']);
-        $this->assertSame(2, $ringkasanUtama['peringkat_patokan']['barista2@simulasi.test']);
-        $this->assertSame(3, $ringkasanUtama['peringkat_patokan']['barista3@simulasi.test']);
-        $this->assertSame(4, $ringkasanUtama['peringkat_patokan']['barista4@simulasi.test']);
-        $this->assertSame(1, $ringkasanUtama['peringkat_patokan']['kasir1@simulasi.test']);
+        // Pemeriksaan struktural hasil_dss: urutan peringkat per orang sengaja TIDAK ditegaskan karena
+        // angka patokan SAW masih berstatus TERBUKA (D-15, A-06) dan dapat diubah pemilik sewaktu-waktu.
+        $emailEmpatBarista = [
+            'barista1@simulasi.test',
+            'barista2@simulasi.test',
+            'barista3@simulasi.test',
+            'barista4@simulasi.test',
+        ];
+        $peringkatEmpatBarista = [];
+        foreach ($emailEmpatBarista as $emailBarista) {
+            $this->assertSame(1, $ringkasanUtama['jumlah_baris_hasil'][$emailBarista] ?? 0);
+            $this->assertArrayHasKey($emailBarista, $ringkasanUtama['peringkat_patokan']);
+            $peringkatEmpatBarista[] = $ringkasanUtama['peringkat_patokan'][$emailBarista];
+        }
+        sort($peringkatEmpatBarista);
+        $this->assertSame([1, 2, 3, 4], $peringkatEmpatBarista);
+
+        // Kasir Satu memiliki tepat satu baris hasil_dss (tanpa menegaskan angka peringkatnya).
+        $this->assertSame(1, $ringkasanUtama['jumlah_baris_hasil']['kasir1@simulasi.test'] ?? 0);
+        $this->assertArrayHasKey('kasir1@simulasi.test', $ringkasanUtama['peringkat_patokan']);
     }
 
     /**
      * @return array{
      *     nilai_mentah: array<string, array<string, ?float>>,
      *     skor_patokan: array<string, float>,
-     *     peringkat_patokan: array<string, int>
+     *     peringkat_patokan: array<string, int>,
+     *     jumlah_baris_hasil: array<string, int>
      * }
      */
     private function jalankanAlurManajerPadaDatabase(string $namaDb): array
@@ -565,6 +581,7 @@ class SimulasiSeederTest extends BaseTestCase
 
         $skorPatokan = [];
         $peringkatPatokan = [];
+        $jumlahBarisHasil = [];
         $hasilSemua = HasilDss::with('karyawan')
             ->where('periode_penilaian_id', $periode->id)
             ->orderBy('jabatan_id')
@@ -572,14 +589,17 @@ class SimulasiSeederTest extends BaseTestCase
             ->get();
 
         foreach ($hasilSemua as $h) {
-            $skorPatokan[$h->karyawan->email] = round((float) $h->skor_akhir, 6);
-            $peringkatPatokan[$h->karyawan->email] = (int) $h->ranking;
+            $email = $h->karyawan->email;
+            $skorPatokan[$email] = round((float) $h->skor_akhir, 6);
+            $peringkatPatokan[$email] = (int) $h->ranking;
+            $jumlahBarisHasil[$email] = ($jumlahBarisHasil[$email] ?? 0) + 1;
         }
 
         return [
             'nilai_mentah' => $nilaiMentah,
             'skor_patokan' => $skorPatokan,
             'peringkat_patokan' => $peringkatPatokan,
+            'jumlah_baris_hasil' => $jumlahBarisHasil,
         ];
     }
 }
