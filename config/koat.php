@@ -144,4 +144,10 @@ return [
         'opsi' => (string) env('KOAT_BACKUP_OPSI', 'C:\\ProgramData\\KoatCafe\\backup.cnf'),
     ],
 
+    'karyawan' => [
+        // ASUMSI A-BARU-2: batas panjang kata sandi karyawan (minimal 8 karakter sesuai R11-1, maksimal 72 batas bcrypt).
+        'sandi_min' => (int) env('KOAT_KARYAWAN_SANDI_MIN', 8),
+        'sandi_maks' => (int) env('KOAT_KARYAWAN_SANDI_MAKS', 72),
+    ],
+
 ];

@@ -74,6 +74,15 @@ class AturanBisnisException extends RuntimeException
     public const NILAI_MANUAL_KOSONG = 'nilai_manual_kosong';
     public const TIDAK_ADA_YANG_DIPERINGKAT = 'tidak_ada_yang_diperingkat';
 
+    public const EMAIL_SUDAH_DIPAKAI = 'email_sudah_dipakai';
+    public const EMAIL_TIDAK_VALID = 'email_tidak_valid';
+    public const JABATAN_TIDAK_VALID = 'jabatan_tidak_valid';
+    public const SANDI_TIDAK_VALID = 'sandi_tidak_valid';
+    public const TIDAK_BOLEH_NONAKTIFKAN_DIRI_SENDIRI = 'tidak_boleh_nonaktifkan_diri_sendiri';
+    public const ADMIN_AKTIF_TERAKHIR = 'admin_aktif_terakhir';
+    public const NAMA_TIDAK_VALID = 'nama_tidak_valid';
+    public const HARGA_TIDAK_VALID = 'harga_tidak_valid';
+
     public function __construct(
         public readonly string $kode,
         string $pesan,

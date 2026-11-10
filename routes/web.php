@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AbsensiKioskController;
 use App\Http\Controllers\AdminJadwalController;
+use App\Http\Controllers\AdminKaryawanController;
+use App\Http\Controllers\AdminMenuController;
 use App\Http\Controllers\AntreanController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardKinerjaController;
@@ -82,6 +84,26 @@ Route::middleware('auth')->group(function () {
         Route::post('/{jadwal}/izin', [AdminJadwalController::class, 'tandaiIzin'])->name('izin');
         Route::post('/{jadwal}/koreksi-alpa', [AdminJadwalController::class, 'koreksiAlpa'])->name('koreksi-alpa');
         Route::post('/absensi/{absensi}/koreksi-pulang', [AdminJadwalController::class, 'koreksiPulang'])->name('koreksi-pulang');
+    });
+
+    // Pengelolaan data induk karyawan oleh admin (R11-4).
+    Route::middleware('peran:admin')->prefix('admin/karyawan')->name('admin.karyawan.')->group(function () {
+        Route::get('/', [AdminKaryawanController::class, 'index'])->name('index');
+        Route::post('/buat', [AdminKaryawanController::class, 'buat'])->name('buat');
+        Route::post('/{karyawan}/ubah', [AdminKaryawanController::class, 'ubah'])->name('ubah');
+        Route::post('/{karyawan}/sandi', [AdminKaryawanController::class, 'sandi'])->name('sandi');
+        Route::post('/{karyawan}/pin', [AdminKaryawanController::class, 'pin'])->name('pin');
+        Route::post('/{karyawan}/nonaktifkan', [AdminKaryawanController::class, 'nonaktifkan'])->name('nonaktifkan');
+        Route::post('/{karyawan}/aktifkan', [AdminKaryawanController::class, 'aktifkan'])->name('aktifkan');
+    });
+
+    // Pengelolaan data induk menu oleh admin (R11-4, D-17).
+    Route::middleware('peran:admin')->prefix('admin/menu')->name('admin.menu.')->group(function () {
+        Route::get('/', [AdminMenuController::class, 'index'])->name('index');
+        Route::post('/buat', [AdminMenuController::class, 'buat'])->name('buat');
+        Route::post('/{menu}/ubah', [AdminMenuController::class, 'ubah'])->name('ubah');
+        Route::post('/{menu}/tersedia', [AdminMenuController::class, 'tersedia'])->name('tersedia');
+        Route::post('/{menu}/hapus', [AdminMenuController::class, 'hapus'])->name('hapus');
     });
 
     // Audit rincian penilaian sejawat khusus admin (D11).
