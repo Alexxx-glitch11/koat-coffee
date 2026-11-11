@@ -73,15 +73,21 @@ Dokumen satu halaman untuk instalasi, restart, backup, pemulihan database, dan r
    KOAT_BACKUP_OPSI='C:\ProgramData\KoatCafe\backup.cnf'
    ```
    Gunakan tanda kutip tunggal pada nilai jalur Windows (`KOAT_BACKUP_FOLDER` dan `KOAT_BACKUP_OPSI`), karena tanda kutip ganda membuat karakter backslash (`\`) dibaca sebagai urutan escape oleh parser `.env` sehingga aplikasi gagal dimuat.
-4. Bangun aset frontend dan aktifkan cache konfigurasi produksi:
+4. Bangun aset frontend, pasang data referensi, buat akun admin pertama, dan aktifkan cache konfigurasi produksi:
    ```powershell
    cd C:\laragon\www\koat-cafe-v13
    npm run build
    php artisan migrate --force
+   php artisan db:seed --class=ReferensiSeeder --force
+   php artisan koat:buat-admin
    php artisan config:cache
    php artisan route:cache
    php artisan view:cache
    ```
+   **Catatan langkah pemasangan:**
+   - `ReferensiSeeder` memasang data referensi dasar (jabatan, kriteria penilaian, dan shift). Seeder ini aman dijalankan berulang (`firstOrCreate`) dan tidak menimpa bobot kriteria atau jam shift yang sudah diubah.
+   - `DemoSeeder` tidak dijalankan di produksi. Menu dan karyawan lain dibuat kemudian oleh admin melalui layar admin (`/admin/menu` dan `/admin/karyawan`).
+   - `koat:buat-admin` meminta nama, email, dan kata sandi admin secara interaktif melalui prompt tersembunyi. Perintah ini menolak berjalan bila sudah ada akun admin yang aktif di sistem.
 
 ---
 
@@ -179,3 +185,14 @@ cd C:\laragon\www\koat-cafe-v13
 php artisan koat:atur-pin <email-karyawan> 123456 --pelaku=<email-admin>
 ```
 Perintah ini memanggil `PinService::atur`, mereset hitungan salah (`pin_attempts = 0`), membuka kunci (`pin_locked_until = null`), dan mencatat peristiwa `pin.atur` ke `audit_log`.
+
+---
+
+## 7. Pemulihan Kata Sandi Karyawan / Admin (Lupa Kata Sandi)
+
+Bila akun staf (kasir, manajer, atau admin) lupa kata sandi login web, admin dapat mereset kata sandi melalui terminal PC kasir menggunakan penampung `<email-karyawan>`:
+```powershell
+cd C:\laragon\www\koat-cafe-v13
+php artisan koat:atur-sandi <email-karyawan>
+```
+Perintah ini meminta kata sandi baru dan konfirmasi kata sandi melalui prompt tersembunyi (tidak pernah ditampilkan di layar), memanggil `PemasanganService::aturSandiTerminal`, dan mencatat audit `karyawan.atur_sandi_terminal` tanpa menyimpan data kata sandi. Perintah ini tidak mengubah status aktif, jabatan, atau PIN karyawan.

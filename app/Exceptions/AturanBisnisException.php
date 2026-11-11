@@ -83,6 +83,10 @@ class AturanBisnisException extends RuntimeException
     public const NAMA_TIDAK_VALID = 'nama_tidak_valid';
     public const HARGA_TIDAK_VALID = 'harga_tidak_valid';
 
+    public const ADMIN_SUDAH_ADA = 'admin_sudah_ada';
+    public const REFERENSI_BELUM_ADA = 'referensi_belum_ada';
+    public const KARYAWAN_TIDAK_DITEMUKAN = 'karyawan_tidak_ditemukan';
+
     public function __construct(
         public readonly string $kode,
         string $pesan,
