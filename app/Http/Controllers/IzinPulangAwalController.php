@@ -37,7 +37,9 @@ class IzinPulangAwalController extends Controller
 
         // Jadwal yang sudah absen masuk dalam rentang retroaktif yang diizinkan, hanya memuat
         // kolom yang dibutuhkan untuk pilihan formulir (nama, tanggal, shift) sesuai R13A-2.
+        // F-E1: Hanya memuat jadwal milik karyawan aktif (dan tidak terhapus lunak).
         $jadwalBisaAjukan = JadwalKerja::with(['karyawan:id,nama', 'shift:id,nama'])
+            ->whereHas('karyawan', fn ($q) => $q->where('is_active', true))
             ->whereHas('absensi')
             ->whereDate('tanggal', '>=', $batasTanggal)
             ->orderByDesc('tanggal')

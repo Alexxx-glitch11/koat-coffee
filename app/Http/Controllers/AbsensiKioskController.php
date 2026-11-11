@@ -43,7 +43,9 @@ class AbsensiKioskController extends Controller
 
         $sekarang = now();
 
+        // F-E1: Hanya menampilkan jadwal milik karyawan aktif pada layar publik kiosk
         $jadwalHariIni = JadwalKerja::with(['karyawan', 'shift', 'absensi'])
+            ->whereHas('karyawan', fn ($q) => $q->where('is_active', true))
             ->whereBetween('tanggal', [$sekarang->copy()->subDay()->toDateString(), $sekarang->toDateString()])
             ->orderByDesc('tanggal')
             ->orderBy('id')
