@@ -58,6 +58,16 @@
                 'tests/Feature/DeploymentCommandTest.php'
             )
         }
+        'T14' = @{
+            File = @(
+                'app/Console/Commands/*',
+                'app/Services/PemasanganService.php',
+                'app/Exceptions/AturanBisnisException.php',
+                'docs/RUNBOOK_PC_KASIR.md',
+                'tests/Feature/*'
+            )
+            TesLamaBolehDiadaptasi = @()
+        }
         'T13C' = @{
             File = @(
                 'scripts/deploy/*',

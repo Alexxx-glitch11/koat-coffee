@@ -104,3 +104,11 @@ menilai orang sungguhan. **TERBUKA** = belum diputuskan, ada default aman. **ASU
 | F-C2 | Backup terjadwal memakai pengguna MySQL khusus `koat_backup` dengan hak SELECT, SHOW VIEW, TRIGGER pada `koat_cafe_v13.*`, bukan `root` dan bukan `koat_app`. Kredensialnya dibaca dari berkas opsi MySQL yang hanya dapat dibaca SYSTEM dan Administrators | FINAL |
 | F-C3 | `mysqldump` memakai `--no-tablespaces`. Terbukti 7 November 2026 pada MySQL 8.0.30: dengan hak minimal F-C2 dump utuh (kode keluar 0, trigger dan view ikut); hak `koat_app` pada runbook lama gagal bila skema punya view atau trigger | FINAL |
 | F-C4 | Backup tidak boleh gagal diam-diam: percobaan ulang saat MySQL belum hidup, berkas parsial dihapus, retensi hanya sesudah backup baru terverifikasi, dan selalu menyisakan minimal 3 backup terbaru | FINAL |
+
+## Keputusan tambahan T14 (10 November 2026)
+
+| ID | Keputusan | Status |
+|---|---|---|
+| F-D1 | Admin pertama pada instalasi baru dibuat lewat perintah terminal `php artisan koat:buat-admin` (kata sandi lewat prompt tersembunyi), bukan lewat halaman web, seeder, atau akun bawaan. Perintah menolak berjalan bila sudah ada admin aktif | FINAL |
+| F-D2 | Data referensi (jabatan, kriteria, shift) pada instalasi baru dipasang dengan `php artisan db:seed --class=ReferensiSeeder --force`. Seeder itu memakai firstOrCreate: aman diulang dan tidak menimpa bobot atau jam shift yang sudah diubah. `DemoSeeder` tidak dijalankan di produksi | FINAL |
+| F-D3 | Lupa kata sandi (termasuk admin) dipulihkan lewat terminal PC: `php artisan koat:atur-sandi <email>`, kata sandi lewat prompt tersembunyi, tercatat di audit tanpa kata sandi, seperti reset PIN | FINAL |
