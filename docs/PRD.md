@@ -318,3 +318,21 @@ Perintah berjalan di lingkungan mana pun, termasuk `production`.
 - **AC14-6** Uji mutan wajib, keluaran mentah ditempel dan mutan dikembalikan: M1 hapus penolakan "admin aktif sudah ada"; M2 masukkan kata sandi ke data audit; M3 hapus pemeriksaan email unik; M4 hapus batas minimal panjang kata sandi. Tiap mutan HARUS menggagalkan tes yang relevan.
 
 **Larangan T14:** jangan mengubah `KaryawanService`, `PinService`, `AuditService`, seeder apa pun, migration, rute, atau model; jangan menjalankan kedua perintah terhadap database selain database uji; jangan menerima kata sandi lewat argumen, opsi, atau variabel lingkungan; jangan membuat akun atau kata sandi bawaan; jangan mengubah dokumen terkunci.
+
+## T15: karyawan nonaktif tidak tampil di pilihan kiosk (ditambahkan 11 November 2026)
+
+Latar: sejak T11 admin dapat menonaktifkan karyawan. Daftar `$jadwalBisaAjukan` pada `GET /izin` (halaman yang dapat dibuka tanpa login) di `IzinPulangAwalController::index` memuat jadwal yang sudah absen masuk dalam rentang retroaktif tanpa menyaring `karyawan.is_active` (kode baris 40 sampai 45, dibaca 11 November 2026). Pengajuannya tetap ditolak (`IzinPulangAwalService::wajibBolehMengajukan` menolak akun tidak aktif), sehingga dampaknya: pilihan yang menyesatkan, dan nama staf nonaktif tampil di perangkat kafe. Daftar nama pada kiosk absen dan sejawat serta ringkasan bulanan izin sudah menyaring `is_active`. Keputusan terkait: F-E1. Dasar cabang T15: `stage/T9-deployment` sesudah dokumen T15 ini dikomit; pemeriksa lingkup memakai hash commit itu.
+
+**R15-1: dropdown izin (F-E1).** Di `IzinPulangAwalController::index`, daftar `$jadwalBisaAjukan` hanya memuat jadwal milik karyawan aktif dan tidak terhapus lunak (mis. `whereHas('karyawan', fn ($q) => $q->where('is_active', true))`). Kolom, urutan, dan rentang retroaktif tidak berubah. Daftar pengajuan (`$daftarIzin`) tidak diubah: riwayat izin bagi admin dan manajer tetap menampilkan karyawan yang sudah nonaktif. `IzinPulangAwalService`, `PinService`, rute, view, dan pesan galat tidak diubah.
+
+**R15-2: halaman kiosk lain (F-E1).** Agen memeriksa semua halaman yang dapat dibuka tanpa login (absen, antrean, izin, sejawat) dan melaporkan setiap daftar nama atau jadwal yang masih memuat karyawan nonaktif, dengan kutipan baris kode. Daftar yang melanggar dan berada di `AbsensiKioskController` atau `SejawatKioskController` diperbaiki dengan penyaring yang sama dan diuji. Pelanggaran di file lain tidak diubah: tulis PERMINTAAN PERLUASAN LINGKUP.
+
+**R15-3: temuan tanpa perbaikan.** Agen melaporkan (tanpa mengubah apa pun) apakah `koat:tandai-alpa` atau `AlpaService`, dan `MetrikService`, memperlakukan jadwal milik karyawan nonaktif (mis. menandainya alpa, atau menyertakannya dalam hitungan nilai), dengan kutipan kode. Hasilnya dicatat sebagai tindak lanjut, bukan diperbaiki di T15.
+
+**Kriteria penerimaan T15.**
+- **AC15-1** Tes: karyawan aktif dan karyawan nonaktif masing-masing punya jadwal yang sudah absen masuk dalam rentang retroaktif; `GET /izin` sebagai tamu memuat jadwal karyawan aktif dan TIDAK memuat nama atau jadwal karyawan nonaktif; setelah karyawan itu diaktifkan kembali, jadwalnya muncul lagi. Tes memakai nama yang unik, bukan kata umum.
+- **AC15-2** Tes: POST `/izin/ajukan` untuk jadwal karyawan nonaktif tetap ditolak dan tidak membuat baris `izin_pulang_awal`; admin atau manajer yang login tetap melihat riwayat izin karyawan nonaktif di `GET /izin`.
+- **AC15-3** Bila R15-2 memperbaiki halaman lain: tes serupa untuk halaman itu.
+- **AC15-4** Uji mutan, keluaran mentah ditempel dan mutan dikembalikan: hapus penyaring aktif pada `$jadwalBisaAjukan`; tes AC15-1 HARUS gagal.
+
+**Larangan T15:** jangan mengubah service, model, `PinService`, rute, view, migration, seeder, config, atau tes lama (tidak ada tes lama yang boleh diadaptasi); jangan mengubah dokumen terkunci.

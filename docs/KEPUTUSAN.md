@@ -112,3 +112,9 @@ menilai orang sungguhan. **TERBUKA** = belum diputuskan, ada default aman. **ASU
 | F-D1 | Admin pertama pada instalasi baru dibuat lewat perintah terminal `php artisan koat:buat-admin` (kata sandi lewat prompt tersembunyi), bukan lewat halaman web, seeder, atau akun bawaan. Perintah menolak berjalan bila sudah ada admin aktif | FINAL |
 | F-D2 | Data referensi (jabatan, kriteria, shift) pada instalasi baru dipasang dengan `php artisan db:seed --class=ReferensiSeeder --force`. Seeder itu memakai firstOrCreate: aman diulang dan tidak menimpa bobot atau jam shift yang sudah diubah. `DemoSeeder` tidak dijalankan di produksi | FINAL |
 | F-D3 | Lupa kata sandi (termasuk admin) dipulihkan lewat terminal PC: `php artisan koat:atur-sandi <email>`, kata sandi lewat prompt tersembunyi, tercatat di audit tanpa kata sandi, seperti reset PIN | FINAL |
+
+## Keputusan tambahan T15 (11 November 2026)
+
+| ID | Keputusan | Status |
+|---|---|---|
+| F-E1 | Karyawan nonaktif tidak tampil di pilihan atau daftar nama pada halaman perangkat kafe yang dapat dibuka tanpa login (absen, antrean, izin, sejawat). Riwayat dan ringkasan untuk admin dan manajer tetap menampilkan mereka | FINAL |

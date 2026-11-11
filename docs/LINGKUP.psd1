@@ -58,6 +58,15 @@
                 'tests/Feature/DeploymentCommandTest.php'
             )
         }
+        'T15' = @{
+            File = @(
+                'app/Http/Controllers/IzinPulangAwalController.php',
+                'app/Http/Controllers/AbsensiKioskController.php',
+                'app/Http/Controllers/SejawatKioskController.php',
+                'tests/Feature/*'
+            )
+            TesLamaBolehDiadaptasi = @()
+        }
         'T14' = @{
             File = @(
                 'app/Console/Commands/*',
