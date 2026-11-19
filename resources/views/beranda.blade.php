@@ -203,9 +203,9 @@
                 </div>
             </div>
 
-            <div class="mt-6 grid gap-6 md:grid-cols-3 md:divide-x md:divide-[#e8e0dc]">
+            <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:divide-x lg:divide-[#e8e0dc]">
                 @foreach ($ringkasan as $item)
-                    <div class="flex items-center gap-4 {{ $loop->first ? '' : 'md:pl-6' }}">
+                    <div class="flex items-center gap-4 min-w-0 {{ $loop->first ? '' : 'lg:pl-6' }}">
                         <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#fde8d7] text-[#ff820c]">
                             @if ($item['ikon'] === 'bag')
                                 <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">

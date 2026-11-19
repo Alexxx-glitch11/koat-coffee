@@ -366,7 +366,7 @@
                                             <div class="flex items-center justify-between text-xs mb-1">
                                                 <label class="font-bold text-[#4d3023]">{{ $kr->kode }} ({{ $kr->nama }})</label>
                                                 <input type="number" step="0.01" name="bobot[{{ $kr->kode }}]" value="{{ $kr->bobot }}" required
-                                                       class="w-16 rounded-xl border border-[#e5d8ce] bg-white px-2 py-0.5 text-right font-mono text-xs font-bold text-[#4d3023]">
+                                                       class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2 py-0.5 text-right font-mono text-xs font-bold text-[#4d3023]">
                                             </div>
                                             <div class="h-1.5 w-full rounded-full bg-[#efe3da] overflow-hidden">
                                                 <div class="h-full rounded-full bg-[#ff7900]" style="width: {{ min(100, max(5, ((float) $kr->bobot) * 100)) }}%"></div>

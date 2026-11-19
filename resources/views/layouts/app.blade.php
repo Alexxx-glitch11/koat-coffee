@@ -45,13 +45,13 @@
             <div x-show="mobileSidebarBuka"
                  x-cloak
                  @click="mobileSidebarBuka = false"
-                 class="fixed inset-0 z-30 bg-[#4d3023]/30 backdrop-blur-xs md:hidden"></div>
+                 class="fixed inset-0 z-30 bg-[#4d3023]/30 backdrop-blur-xs lg:hidden"></div>
 
             {{-- SIDEBAR KIRI --}}
-            <aside class="fixed inset-y-0 left-0 z-40 flex flex-col bg-[#fffcf9] border-r border-[#efe3da] transition-all duration-300 shadow-[4px_0_24px_rgba(99,56,31,0.06)] overflow-hidden"
+            <aside class="fixed inset-y-0 left-0 z-40 flex flex-col w-[274px] -translate-x-full lg:translate-x-0 bg-[#fffcf9] border-r border-[#efe3da] transition-all duration-300 shadow-[4px_0_24px_rgba(99,56,31,0.06)] overflow-hidden"
                    :class="[
-                       sidebarBuka ? 'md:w-[274px]' : 'md:w-20',
-                       mobileSidebarBuka ? 'translate-x-0 w-[274px]' : '-translate-x-full md:translate-x-0'
+                       sidebarBuka ? 'lg:w-[274px]' : 'lg:w-20',
+                       mobileSidebarBuka ? '!translate-x-0' : ''
                    ]">
 
                 {{-- Gelombang oranye di puncak sidebar --}}
@@ -78,7 +78,7 @@
                 <div class="relative z-10 mx-6 h-px bg-[#eae2dd]" x-show="sidebarBuka"></div>
 
                 {{-- Navigasi Menu Sidebar --}}
-                <div class="relative z-10 flex-1 overflow-y-auto px-4 py-4 space-y-5">
+                <div class="relative z-10 flex-1 overflow-y-auto px-4 pt-4 pb-8 space-y-5">
                     {{-- Bagian Menu Utama --}}
                     <div>
                         <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-[#85868a]" x-show="sidebarBuka" x-transition>
@@ -292,7 +292,7 @@
 
             {{-- AREA KANAN: FLOATING PILL TOP BAR + MAIN CONTENT --}}
             <div class="relative z-10 flex-1 flex flex-col min-w-0 transition-all duration-300"
-                 :class="sidebarBuka ? 'md:ml-[274px]' : 'md:ml-20'">
+                 :class="sidebarBuka ? 'lg:ml-[274px]' : 'lg:ml-20'">
 
                 @if (\App\Models\Karyawan::query()->where('nama', 'like', '% [SIMULASI]')->exists())
                     <div role="status" class="bg-amber-500 text-stone-950 px-4 py-2 text-center text-xs font-extrabold tracking-wide border-b border-amber-600 shadow-sm">
@@ -307,7 +307,7 @@
                             {{-- Tombol Toggle Sidebar Mobile --}}
                             <button type="button"
                                     @click="mobileSidebarBuka = !mobileSidebarBuka"
-                                    class="md:hidden flex items-center justify-center w-9 h-9 rounded-full bg-[#fff9f4] text-[#4d3023] hover:bg-[#fff0e6] transition"
+                                    class="lg:hidden flex items-center justify-center w-9 h-9 rounded-full bg-[#fff9f4] text-[#4d3023] hover:bg-[#fff0e6] transition"
                                     title="Buka Menu">
                                 <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -317,7 +317,7 @@
                             {{-- Tombol Toggle Sidebar Desktop --}}
                             <button type="button"
                                     @click="sidebarBuka = !sidebarBuka"
-                                    class="hidden md:flex items-center justify-center w-9 h-9 rounded-full bg-[#fff9f4] text-[#4d3023] hover:bg-[#fff0e6] transition cursor-pointer"
+                                    class="hidden lg:flex items-center justify-center w-9 h-9 rounded-full bg-[#fff9f4] text-[#4d3023] hover:bg-[#fff0e6] transition cursor-pointer"
                                     title="Buka/Tutup Sidebar">
                                 <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>

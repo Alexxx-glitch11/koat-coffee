@@ -287,7 +287,7 @@ $skenario = [
         pengerjaanUji($pesanan, $asal, PengerjaanPesanan::STATUS_SELESAI, 10);
 
         $kerja = [];
-        foreach (['kasir', 'kasir', 'kasir', 'manajer', 'manajer', 'manajer'] as $i => $kode) {
+        foreach (['kasir', 'kasir', 'kasir', 'kasir', 'kasir', 'kasir'] as $i => $kode) {
             $kerja[] = ['remake', karyawanUji($kode, "Pelaku {$i}")->id, $pesanan->id];
         }
 

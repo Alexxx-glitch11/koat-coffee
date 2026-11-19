@@ -81,7 +81,7 @@
 
         <div class="grid gap-6 lg:grid-cols-12 items-start">
             {{-- Kolom Kiri (8/12): Daftar Karyawan --}}
-            <section class="lg:col-span-8 koat-card p-6 border border-[#f5e7dc]">
+            <section class="lg:col-span-8 min-w-0 koat-card p-6 border border-[#f5e7dc]">
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e2d6] pb-3">
                     <h2 class="text-lg font-extrabold text-[#4d3023]">Daftar Karyawan (Aktif Lebih Dulu)</h2>
                     <input type="search" x-model="cari" placeholder="Cari nama atau email..."

@@ -7,7 +7,7 @@
  * Argumen: jenis a b titikStart
  *   klaim : a = id barista
  *   lepas : a = id barista pemilik, b = id pengerjaan
- *   remake: a = id pelaku (kasir/manajer), b = id pesanan
+ *   remake: a = id pelaku (kasir), b = id pesanan
  *   pulang: a = id karyawan yang absen pulang
  */
 
