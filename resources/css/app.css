@@ -6,6 +6,25 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Montserrat', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-handwriting: 'Caveat Brush', cursive;
+    --color-koat-cream: #fff0e6;
+    --color-koat-cream-soft: #fff0e3;
+    --color-koat-surface: #fffcfa;
+    --color-koat-orange: #ff820c;
+    --color-koat-orange-cta: #ff7900;
+    --color-koat-espresso: #4d3023;
+    --color-koat-muted: #85868a;
+}
+
+@layer utilities {
+    .font-handwriting {
+        font-family: 'Caveat Brush', cursive;
+    }
+    .koat-card {
+        background-color: #fffcfa;
+        border-radius: 24px;
+        box-shadow: 0 6px 20px rgba(239, 217, 202, 0.45);
+    }
 }

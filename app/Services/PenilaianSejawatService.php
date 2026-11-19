@@ -131,7 +131,7 @@ class PenilaianSejawatService
             );
         }
 
-        $peranStaf = [Jabatan::KODE_BARISTA, Jabatan::KODE_KASIR, Jabatan::KODE_MANAJER];
+        $peranStaf = [Jabatan::KODE_BARISTA, Jabatan::KODE_KASIR];
         if (! $penilai->punyaPeran(...$peranStaf) || ! $dinilai->punyaPeran(...$peranStaf)) {
             throw new AturanBisnisException(
                 AturanBisnisException::PERAN_TIDAK_SESUAI,

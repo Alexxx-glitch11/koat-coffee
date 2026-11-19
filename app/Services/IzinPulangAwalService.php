@@ -229,10 +229,10 @@ class IzinPulangAwalService
             throw new AturanBisnisException(AturanBisnisException::KARYAWAN_TIDAK_AKTIF, 'Akun tidak aktif.');
         }
 
-        if (! $karyawan->punyaPeran(Jabatan::KODE_BARISTA, Jabatan::KODE_KASIR, Jabatan::KODE_MANAJER)) {
+        if (! $karyawan->punyaPeran(Jabatan::KODE_BARISTA, Jabatan::KODE_KASIR)) {
             throw new AturanBisnisException(
                 AturanBisnisException::PERAN_TIDAK_SESUAI,
-                'Hanya barista, kasir, dan manajer yang mengajukan izin pulang awal.'
+                'Hanya barista dan kasir yang mengajukan izin pulang awal.'
             );
         }
     }

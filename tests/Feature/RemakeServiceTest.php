@@ -115,14 +115,17 @@ class RemakeServiceTest extends TestCase
         $this->assertSame($konfirmasiAwal, $segar->dikonfirmasi_at->toDateTimeString());
     }
 
-    public function test_manajer_dapat_mencatat_remake(): void
+    public function test_manajer_ditolak_mencatat_remake(): void
     {
         $a = $this->baristaHadir();
         [$pesanan] = $this->pesananSelesai($a, 10, 'RM-1');
 
-        $this->remake->catat($pesanan, $this->buatKaryawan('manajer'), 'Komplain rasa');
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::PERAN_TIDAK_SESUAI,
+            fn () => $this->remake->catat($pesanan, $this->buatKaryawan('manajer'), 'Komplain rasa')
+        );
 
-        $this->assertSame(Pesanan::STATUS_ANTRE, $pesanan->fresh()->status);
+        $this->assertSame(Pesanan::STATUS_SELESAI, $pesanan->fresh()->status);
     }
 
     public function test_peran_lain_dan_akun_nonaktif_ditolak(): void

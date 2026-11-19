@@ -295,10 +295,10 @@ class AbsensiService
             throw new AturanBisnisException(AturanBisnisException::KARYAWAN_TIDAK_AKTIF, 'Akun tidak aktif.');
         }
 
-        if (! $karyawan->punyaPeran(Jabatan::KODE_BARISTA, Jabatan::KODE_KASIR, Jabatan::KODE_MANAJER)) {
+        if (! $karyawan->punyaPeran(Jabatan::KODE_BARISTA, Jabatan::KODE_KASIR)) {
             throw new AturanBisnisException(
                 AturanBisnisException::PERAN_TIDAK_SESUAI,
-                'Hanya barista, kasir, dan manajer yang melakukan absensi.'
+                'Hanya barista dan kasir yang melakukan absensi.'
             );
         }
     }

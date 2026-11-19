@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1672" height="941" viewBox="0 0 1672 941" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Login &#226;&#128;&#162; orange waves and cream field" clip-path="url(#clip0_0_25)">
+<rect width="1672" height="941" fill="url(#paint0_radial_0_25)"/>
+<path id="Vector" d="M0 0H450C409 52 370 82 319 95C251 113 204 88 151 92C85 98 47 148 0 191V0Z" fill="#FF7A00"/>
+<path id="Vector_2" d="M0 894C119 867 205 870 290 901C355 923 400 935 466 941H0V894Z" fill="#FFE3CB"/>
+<path id="Vector_3" d="M1254 941C1308 898 1367 869 1426 879C1483 888 1521 914 1564 876C1608 836 1637 768 1672 706V941H1254Z" fill="#FF7A00"/>
+<path id="Vector_4" d="M0 920C61 889 120 886 190 906C227 916 248 930 264 941H0V920Z" fill="#FF9334"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_25" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(836 482.564) scale(1071.79 603.205)">
+<stop stop-color="#FFF4EB"/>
+<stop offset="0.56" stop-color="#FFEDDF"/>
+<stop offset="1" stop-color="#FCDBC4"/>
+</radialGradient>
+<clipPath id="clip0_0_25">
+<rect width="1672" height="941" fill="white"/>
+</clipPath>
+</defs>
+</svg>

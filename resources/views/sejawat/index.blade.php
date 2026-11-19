@@ -3,86 +3,195 @@
 @section('judul', 'Penilaian Sejawat')
 
 @section('isi')
-    <div class="mx-auto max-w-3xl">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold">Penilaian Sejawat Dua Mingguan</h1>
-            <p class="mt-1 text-sm text-stone-600">
-                Berikan penilaian objektif untuk rekan kerja yang bekerja bersama Anda minimal {{ config('koat.sejawat.min_shift_bersama', 5) }} shift pada putaran ini.
-                Skor individual bersifat rahasia dan tidak memiliki kolom komentar bebas.
-            </p>
+    <div class="space-y-5">
+        {{-- Header Bar Atas Full-Width --}}
+        <div class="koat-card px-6 py-4 border border-[#f5e7dc] flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Penilaian Sejawat Dua Mingguan</h1>
+                </div>
+                <p class="mt-0.5 pl-5 text-xs text-[#85868a]">
+                    Nilai rekan yang bekerja bersama minimal {{ config('koat.sejawat.min_shift_bersama', 5) }} shift. Skor individual bersifat rahasia; tanpa kolom komentar bebas.
+                </p>
+            </div>
+
+            <span class="inline-flex items-center gap-2 rounded-full bg-[#fff9f4] px-4 py-1.5 text-xs font-bold text-[#4d3023] border border-[#f0e2d6]">
+                <span class="w-2 h-2 rounded-full bg-[#ff7900]"></span>
+                {{ count($pertanyaan) }} pertanyaan
+            </span>
         </div>
 
-        <form method="POST" action="{{ route('sejawat.kirim') }}" class="rounded-lg border border-stone-200 bg-white p-6 shadow-sm space-y-4">
-            @csrf
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="periode_penilaian_id" class="block text-xs font-medium text-stone-700">Periode Penilaian</label>
-                    <select id="periode_penilaian_id" name="periode_penilaian_id" required class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-                        @foreach ($daftarPeriode as $per)
-                            <option value="{{ $per->id }}">{{ $per->nama }} ({{ $per->tanggal_mulai->format('Y-m-d') }} s/d {{ $per->tanggal_selesai->format('Y-m-d') }})</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="putaran_ke" class="block text-xs font-medium text-stone-700">Putaran Dua Mingguan Ke-</label>
-                    <select id="putaran_ke" name="putaran_ke" required class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-                        <option value="1" @selected((int) old('putaran_ke', $putaranBawaan ?? 1) === 1)>Putaran 1 (Hari 1–14)</option>
-                        <option value="2" @selected((int) old('putaran_ke', $putaranBawaan ?? 1) === 2)>Putaran 2 (Hari 15–Akhir Periode)</option>
-                    </select>
-                </div>
+        @if ($errors->any())
+            <div role="alert" class="rounded-2xl border border-red-300 bg-red-50 px-5 py-3.5 text-sm text-red-800">
+                <ul class="list-inside list-disc">
+                    @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
+                </ul>
             </div>
+        @endif
 
-            <div class="grid gap-4 sm:grid-cols-3">
-                <div>
-                    <label for="penilai_id" class="block text-xs font-medium text-stone-700">Nama Anda (Penilai)</label>
-                    <select id="penilai_id" name="penilai_id" required class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-                        @foreach ($staf as $s)
-                            <option value="{{ $s->id }}" @selected(auth()->id() === $s->id)>{{ $s->nama }} ({{ $s->jabatan?->nama }})</option>
-                        @endforeach
-                    </select>
+        <div class="grid gap-6 lg:grid-cols-12 items-start">
+            {{-- Kolom Kiri (8/12): Data dan Penilaian --}}
+            <section class="lg:col-span-8 koat-card p-6 border border-[#f5e7dc]">
+                <div class="mb-4 border-b border-[#f0e2d6] pb-3">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Data dan Penilaian</h2>
+                    <p class="text-xs text-[#85868a]">Lengkapi data, lalu beri satu skor untuk setiap pertanyaan.</p>
                 </div>
 
-                <div>
-                    <label for="dinilai_id" class="block text-xs font-medium text-stone-700">Rekan yang Dinilai</label>
-                    <select id="dinilai_id" name="dinilai_id" required class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-                        @foreach ($staf as $s)
-                            @if (in_array($s->jabatan?->kode, ['barista', 'kasir'], true))
-                                <option value="{{ $s->id }}">{{ $s->nama }} ({{ $s->jabatan?->nama }})</option>
-                            @endif
-                        @endforeach
-                    </select>
-                </div>
+                <form method="POST" action="{{ route('sejawat.kirim') }}" class="space-y-5">
+                    @csrf
 
-                <div>
-                    <label for="pin" class="block text-xs font-medium text-stone-700">PIN Penilai (wajib)</label>
-                    <input id="pin" type="password" inputmode="numeric" maxlength="6" name="pin" placeholder="6 digit PIN" required autocomplete="off" class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-                </div>
-            </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="periode_penilaian_id" class="block text-xs font-bold text-[#4d3023] mb-1.5">Periode Penilaian</label>
+                            <select id="periode_penilaian_id" name="periode_penilaian_id" required
+                                    class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-4 py-2.5 text-sm font-medium text-[#4d3023] focus:border-[#ff820c] focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
+                                @foreach ($daftarPeriode as $per)
+                                    <option value="{{ $per->id }}" @selected((string) old('periode_penilaian_id') === (string) $per->id)>
+                                        {{ $per->nama }} ({{ $per->tanggal_mulai->format('Y-m-d') }} s/d {{ $per->tanggal_selesai->format('Y-m-d') }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
 
-            <div class="border-t border-stone-200 pt-4 space-y-4">
-                <h2 class="text-sm font-semibold text-stone-800">Pertanyaan Penilaian (Skala 1 = Sangat Kurang s/d 5 = Sangat Baik)</h2>
-                @foreach ($pertanyaan as $kode => $teks)
-                    <div class="rounded border border-stone-200 p-3">
-                        <label class="block text-sm font-medium text-stone-800">{{ $teks }}</label>
-                        <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                            @for ($nilai = 1; $nilai <= 5; $nilai++)
-                                <label class="inline-flex items-center gap-1.5">
-                                    <input type="radio" name="skor[{{ $kode }}]" value="{{ $nilai }}" @checked($nilai === 4) required>
-                                    <span>{{ $nilai }}</span>
-                                </label>
-                            @endfor
+                        <div>
+                            <label for="putaran_ke" class="block text-xs font-bold text-[#4d3023] mb-1.5">Putaran Dua Mingguan Ke-</label>
+                            <select id="putaran_ke" name="putaran_ke" required
+                                    class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-4 py-2.5 text-sm font-medium text-[#4d3023] focus:border-[#ff820c] focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
+                                <option value="1" @selected((int) old('putaran_ke', $putaranBawaan ?? 1) === 1)>Putaran 1 &bull; Hari 1&ndash;14</option>
+                                <option value="2" @selected((int) old('putaran_ke', $putaranBawaan ?? 1) === 2)>Putaran 2 &bull; Hari 15&ndash;Akhir Periode</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="penilai_id" class="block text-xs font-bold text-[#4d3023] mb-1.5">Nama Anda (Penilai)</label>
+                            <select id="penilai_id" name="penilai_id" required
+                                    class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-4 py-2.5 text-sm font-medium text-[#4d3023] focus:border-[#ff820c] focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
+                                @foreach ($staf as $s)
+                                    <option value="{{ $s->id }}" @selected((string) old('penilai_id', auth()->id()) === (string) $s->id)>
+                                        {{ $s->nama }} ({{ $s->jabatan?->nama }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="dinilai_id" class="block text-xs font-bold text-[#4d3023] mb-1.5">Rekan yang Dinilai</label>
+                            <select id="dinilai_id" name="dinilai_id" required
+                                    class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-4 py-2.5 text-sm font-medium text-[#4d3023] focus:border-[#ff820c] focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
+                                @foreach ($staf as $s)
+                                    @if (in_array($s->jabatan?->kode, ['barista', 'kasir'], true))
+                                        <option value="{{ $s->id }}" @selected((string) old('dinilai_id') === (string) $s->id)>
+                                            {{ $s->nama }} ({{ $s->jabatan?->nama }})
+                                        </option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="pin" class="block text-xs font-bold text-[#4d3023] mb-1.5">PIN Penilai (wajib)</label>
+                            <input id="pin" type="password" inputmode="numeric" maxlength="6" name="pin"
+                                   placeholder="Masukkan PIN penilai (6 digit)" required autocomplete="off"
+                                   class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-4 py-2.5 text-sm font-medium text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
                         </div>
                     </div>
-                @endforeach
-            </div>
 
-            <div class="pt-2">
-                <button type="submit" class="w-full rounded bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-700">
-                    Kirim Penilaian Sejawat
-                </button>
-            </div>
-        </form>
+                    {{-- Pertanyaan Penilaian --}}
+                    <div class="pt-3 border-t border-[#f0e2d6]">
+                        <h3 class="text-base font-extrabold text-[#4d3023]">Pertanyaan Penilaian</h3>
+                        <p class="text-xs text-[#85868a] mb-3">Skala 1 = Sangat Kurang sampai 5 = Sangat Baik</p>
+
+                        <div class="space-y-2.5">
+                            @foreach ($pertanyaan as $kode => $teks)
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#efe3da] bg-white px-4 py-3">
+                                    <span class="text-sm font-semibold text-[#4d3023]">{{ $teks }}</span>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        @for ($nilai = 1; $nilai <= 5; $nilai++)
+                                            <label class="relative cursor-pointer">
+                                                <input type="radio"
+                                                       name="skor[{{ $kode }}]"
+                                                       value="{{ $nilai }}"
+                                                       @checked((int) old("skor.{$kode}", 4) === $nilai)
+                                                       required
+                                                       class="peer sr-only">
+                                                <span class="flex h-8 w-8 items-center justify-center rounded-full border border-[#e5d8ce] bg-[#fff9f4] text-xs font-bold text-[#4d3023] transition peer-checked:border-[#ff7900] peer-checked:bg-[#ff7900] peer-checked:text-white hover:border-[#ff7900]">
+                                                    {{ $nilai }}
+                                                </span>
+                                            </label>
+                                        @endfor
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="submit"
+                                class="w-full rounded-2xl bg-[#ff7900] py-3.5 text-sm sm:text-base font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] transition hover:bg-[#e56d00] active:scale-[0.99] cursor-pointer">
+                            Kirim Penilaian Sejawat
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            {{-- Kolom Kanan (4/12): Panduan Penilaian & Skala Penilaian --}}
+            <aside class="lg:col-span-4 space-y-5">
+                <section class="koat-card p-6 border border-[#f5e7dc]">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023] mb-4">Panduan Penilaian</h2>
+
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-3">
+                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fde8d7] text-[11px] font-extrabold text-[#ff7900]">01</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#4d3023]">Minimal {{ config('koat.sejawat.min_shift_bersama', 5) }} shift bersama</p>
+                                <p class="text-xs text-[#85868a]">Nilai rekan yang bekerja bersama pada setidaknya {{ config('koat.sejawat.min_shift_bersama', 5) }} shift.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fde8d7] text-[11px] font-extrabold text-[#ff7900]">02</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#4d3023]">Skor individual rahasia</p>
+                                <p class="text-xs text-[#85868a]">Penilaian setiap orang bersifat rahasia.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fde8d7] text-[11px] font-extrabold text-[#ff7900]">03</span>
+                            <div>
+                                <p class="text-sm font-bold text-[#4d3023]">Tanpa komentar bebas</p>
+                                <p class="text-xs text-[#85868a]">Gunakan empat kriteria yang tersedia.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="koat-card p-6 border border-[#f5e7dc]">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Skala Penilaian</h2>
+                    <p class="text-xs text-[#85868a] mt-0.5">Pilih satu angka untuk setiap kriteria.</p>
+
+                    <div class="mt-5 flex items-center justify-between gap-2 px-1">
+                        @for ($i = 1; $i <= 5; $i++)
+                            <span class="flex h-9 w-9 items-center justify-center rounded-full border border-[#e5d8ce] bg-white text-sm font-bold text-[#4d3023]">
+                                {{ $i }}
+                            </span>
+                            @if ($i < 5)
+                                <span class="h-px flex-1 bg-[#e5d8ce]"></span>
+                            @endif
+                        @endfor
+                    </div>
+
+                    <div class="mt-2.5 flex items-center justify-between text-[11px] text-[#85868a]">
+                        <span>1 &bull; Sangat Kurang</span>
+                        <span>5 &bull; Sangat Baik</span>
+                    </div>
+
+                    <div class="mt-4 border-t border-[#f0e2d6] pt-3">
+                        <p class="text-xs text-[#85868a]">Berikan penilaian berdasarkan pengalaman bekerja bersama.</p>
+                    </div>
+                </section>
+            </aside>
+        </div>
     </div>
 @endsection

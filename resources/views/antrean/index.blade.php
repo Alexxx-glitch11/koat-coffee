@@ -7,52 +7,57 @@
         Penyegaran berkala sederhana (polling tanpa websocket). Hanya menyegarkan halaman bila
         pengguna tidak sedang mengetik PIN atau alasan lepas (agar input tidak hilang di tengah jalan).
     --}}
-    <div x-data="{
+    <div class="space-y-5"
+         x-data="{
             detik: {{ $pollingDetik }},
             sedangKetik() {
                 const el = document.activeElement;
                 return el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName);
             }
-        }"
-        x-init="if (detik > 0) { setInterval(() => { if (!sedangKetik()) { window.location.reload(); } }, detik * 1000); }">
+         }"
+         x-init="if (detik > 0) { setInterval(() => { if (!sedangKetik()) { window.location.reload(); } }, detik * 1000); }">
 
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white p-4 rounded-2xl shadow-sm">
+        {{-- Header Bar Atas Full-Width --}}
+        <div class="koat-card px-6 py-4 border border-[#f5e7dc] flex flex-wrap items-center justify-between gap-3">
             <div>
-                <div class="flex items-center gap-2">
-                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-600 animate-pulse"></span>
-                    <h1 class="text-xl font-black tracking-tight text-stone-900">Antrean Bar (Kiosk)</h1>
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900] animate-pulse"></span>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Antrean Bar (Kiosk)</h1>
                 </div>
-                <p class="mt-0.5 text-xs text-stone-500">
+                <p class="mt-0.5 pl-5 text-xs text-[#85868a]">
                     Antrean diurutkan FIFO (pesanan terlama di depan). Penyegaran otomatis tiap {{ $pollingDetik }} detik.
                 </p>
             </div>
-            <a href="{{ route('antrean.index') }}" class="rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 transition shadow-sm">
+            <a href="{{ route('antrean.index') }}"
+               class="rounded-2xl border border-[#e5d8ce] bg-[#fff9f4] px-4 py-2 text-xs font-bold text-[#4d3023] hover:border-[#ff7900] hover:text-[#ff7900] transition">
                 Segarkan Sekarang
             </a>
         </div>
 
         @if ($errors->any())
-            <div role="alert" class="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+            <div role="alert" class="rounded-2xl border border-red-300 bg-red-50 px-5 py-3.5 text-sm text-red-800">
                 <ul class="list-inside list-disc">
                     @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
                 </ul>
             </div>
         @endif
 
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid gap-6 lg:grid-cols-3 items-start">
             {{-- Kolom 1: Panel Ambil Pesanan Berikutnya (PIN Kiosk) --}}
-            <section class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-                <h2 class="text-lg font-bold tracking-tight text-stone-900">Ambil Pesanan</h2>
-                <p class="mb-4 text-xs text-stone-500">
-                    Hanya barista yang sudah absen masuk dan tidak sedang memegang pesanan yang dapat mengambil giliran.
-                </p>
+            <section class="koat-card p-6 border border-[#f5e7dc]">
+                <div class="mb-4 border-b border-[#f0e2d6] pb-3">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#ff7900]">Ambil Pesanan</h2>
+                    <p class="text-xs text-[#85868a]">
+                        Hanya barista yang sudah absen masuk dan tidak sedang memegang pesanan yang dapat mengambil giliran.
+                    </p>
+                </div>
 
                 @if ($antreanFifo->isEmpty())
-                    <div class="rounded-xl bg-stone-50 border border-stone-200 p-6 text-center text-sm text-stone-500">
+                    <div class="rounded-2xl bg-[#fff9f4] border border-[#efe3da] p-6 text-center text-sm text-[#85868a]">
                         Tidak ada antrean pesanan saat ini.
                     </div>
                 @elseif ($baristaSiap->isEmpty())
-                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800 leading-relaxed">
+                    <div class="rounded-2xl bg-[#fde8d7]/60 border border-[#f5d5bb] p-4 text-xs text-[#b84b0a] leading-relaxed">
                         Belum ada barista yang siap mengambil pesanan (pastikan sudah absen masuk dan tidak sedang mengerjakan pesanan lain).
                     </div>
                 @else
@@ -61,84 +66,84 @@
             </section>
 
             {{-- Kolom 2: Daftar Antrean Menunggu (FIFO) --}}
-            <section class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-                <div class="mb-3 flex items-center justify-between border-b border-stone-100 pb-2">
-                    <h2 class="text-lg font-bold tracking-tight text-stone-900">
+            <section class="koat-card p-6 border border-[#f5e7dc]">
+                <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">
                         Antrean Menunggu
                     </h2>
-                    <span class="rounded-full bg-orange-100 text-orange-800 px-2 py-0.5 text-xs font-mono font-bold">
+                    <span class="rounded-full bg-[#fde8d7] text-[#b84b0a] px-3 py-0.5 text-xs font-mono font-extrabold">
                         {{ $antreanFifo->count() }}
                     </span>
                 </div>
 
                 <div class="space-y-3">
                     @forelse ($antreanFifo as $idx => $p)
-                        <article class="rounded-xl border p-4 transition {{ $idx === 0 ? 'border-orange-500 bg-orange-50/20 shadow-sm' : 'border-stone-200 bg-white' }}">
+                        <article class="rounded-2xl border p-4 transition {{ $idx === 0 ? 'border-[#ff7900] bg-[#fff9f4] shadow-sm' : 'border-[#efe3da] bg-white' }}">
                             <header class="flex items-center justify-between">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="rounded-md px-2 py-0.5 text-xs font-mono font-bold {{ $idx === 0 ? 'bg-orange-600 text-white' : 'bg-stone-200 text-stone-700' }}">
+                                <div class="flex items-center gap-2">
+                                    <span class="rounded-full px-2.5 py-0.5 text-xs font-mono font-extrabold {{ $idx === 0 ? 'bg-[#ff7900] text-white' : 'bg-[#fde8d7] text-[#b84b0a]' }}">
                                         #{{ $idx + 1 }}
                                     </span>
-                                    <strong class="font-mono text-sm font-bold text-stone-900">{{ $p->kode }}</strong>
+                                    <strong class="font-mono text-sm font-extrabold text-[#4d3023]">{{ $p->kode }}</strong>
                                 </div>
-                                <span class="font-mono text-xs text-stone-400">
+                                <span class="font-mono text-xs text-[#85868a]">
                                     {{ $p->dikonfirmasi_at?->format('H:i:s') }}
                                 </span>
                             </header>
 
                             @if ($p->nomor_meja)
-                                <p class="mt-1 text-xs font-bold text-stone-700">Meja {{ $p->nomor_meja }}</p>
+                                <p class="mt-1.5 text-xs font-bold text-[#4d3023]">Meja {{ $p->nomor_meja }}</p>
                             @endif
 
                             @if ($p->remake_at)
-                                <p class="mt-1.5 rounded-lg bg-amber-100 border border-amber-300 p-2 text-xs font-bold text-amber-900">
+                                <p class="mt-2 rounded-xl bg-amber-100 border border-amber-300 p-2.5 text-xs font-bold text-amber-900">
                                     REMAKE: {{ $p->remake_alasan }}
                                 </p>
                             @endif
 
-                            <ul class="mt-2.5 divide-y divide-stone-100 text-xs text-stone-800">
+                            <ul class="mt-2.5 divide-y divide-[#f0e2d6] text-xs text-[#4d3023]">
                                 @foreach ($p->detail as $d)
-                                    <li class="py-1">
-                                        <strong class="text-orange-600">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}
+                                    <li class="py-1.5">
+                                        <strong class="text-[#ff7900]">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}
                                         @if ($d->catatan)
-                                            <span class="text-stone-500 italic">({{ $d->catatan }})</span>
+                                            <span class="text-[#85868a] italic">({{ $d->catatan }})</span>
                                         @endif
                                     </li>
                                 @endforeach
                             </ul>
                         </article>
                     @empty
-                        <p class="text-center text-sm text-stone-400 py-8">Antrean kosong.</p>
+                        <p class="text-center text-sm text-[#85868a] py-8">Antrean kosong.</p>
                     @endforelse
                 </div>
             </section>
 
             {{-- Kolom 3: Sedang Dikerjakan --}}
-            <section class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-                <div class="mb-3 flex items-center justify-between border-b border-stone-100 pb-2">
-                    <h2 class="text-lg font-bold tracking-tight text-stone-900">Sedang Dikerjakan</h2>
-                    <span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-mono font-bold">
+            <section class="koat-card p-6 border border-[#f5e7dc]">
+                <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Sedang Dikerjakan</h2>
+                    <span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-0.5 text-xs font-mono font-extrabold">
                         {{ $sedangDikerjakan->count() }}
                     </span>
                 </div>
 
                 <div class="space-y-3">
                     @forelse ($sedangDikerjakan as $p)
-                        <article class="rounded-xl border border-emerald-200 bg-emerald-50/20 p-4 shadow-sm">
+                        <article class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
                             <header class="flex items-center justify-between">
-                                <strong class="font-mono text-sm font-bold text-stone-900">{{ $p->pesanan?->kode }}</strong>
-                                <span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">Proses</span>
+                                <strong class="font-mono text-sm font-extrabold text-[#4d3023]">{{ $p->pesanan?->kode }}</strong>
+                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">Proses</span>
                             </header>
 
-                            <p class="mt-1 text-xs text-stone-600">
-                                Barista: <strong class="text-stone-900">{{ $p->barista?->nama }}</strong> &middot; Mulai {{ $p->waktu_mulai?->format('H:i:s') }}
+                            <p class="mt-1 text-xs text-[#85868a]">
+                                Barista: <strong class="text-[#4d3023]">{{ $p->barista?->nama }}</strong> &middot; Mulai {{ $p->waktu_mulai?->format('H:i:s') }}
                             </p>
 
                             @if ($p->pesanan?->nomor_meja)
-                                <p class="text-xs font-bold text-stone-700">Meja {{ $p->pesanan->nomor_meja }}</p>
+                                <p class="text-xs font-bold text-[#4d3023]">Meja {{ $p->pesanan->nomor_meja }}</p>
                             @endif
 
-                            <ul class="mt-2 text-xs text-stone-800">
+                            <ul class="mt-2 text-xs text-[#4d3023]">
                                 @foreach ($p->pesanan?->detail ?? [] as $d)
                                     <li><strong class="text-emerald-700">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}</li>
                                 @endforeach
@@ -149,22 +154,22 @@
                                 $penyeliaLogin = auth()->check() && auth()->user()->punyaPeran('manajer', 'admin');
                             @endphp
 
-                            <div x-data="{ modePin: null }" class="mt-3 space-y-2">
+                            <div x-data="{ modePin: null }" class="mt-3 space-y-2.5">
                                 <div class="flex gap-2">
                                     <button type="button"
                                             x-on:click="modePin = (modePin === 'selesai' ? null : 'selesai')"
-                                            class="flex-1 rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500">
+                                            class="flex-1 rounded-2xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 cursor-pointer">
                                         Selesai Pengerjaan &check;
                                     </button>
                                     <button type="button"
                                             x-on:click="modePin = (modePin === 'lepas' ? null : 'lepas')"
-                                            class="rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-amber-500">
+                                            class="rounded-2xl bg-[#ff7900] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#e56d00] cursor-pointer">
                                         Lepas
                                     </button>
                                 </div>
 
                                 {{-- Panel Selesai dengan komponen PIN Kiosk yang sama dengan Klaim (F-39) --}}
-                                <div x-show="modePin === 'selesai'" x-cloak class="rounded-xl border border-emerald-200 bg-white p-3">
+                                <div x-show="modePin === 'selesai'" x-cloak class="rounded-2xl border border-emerald-200 bg-white p-3.5">
                                     <x-kiosk-pin :karyawan="$daftarBaristaPengerjaan"
                                                  :terpilihId="$p->barista_id"
                                                  :aksi="route('antrean.selesai', $p)"
@@ -172,24 +177,24 @@
                                 </div>
 
                                 {{-- Panel Lepas dengan komponen PIN Kiosk yang sama dengan Klaim (F-31) --}}
-                                <div x-show="modePin === 'lepas'" x-cloak class="rounded-xl border border-amber-200 bg-white p-3 space-y-3">
+                                <div x-show="modePin === 'lepas'" x-cloak class="rounded-2xl border border-[#f5d5bb] bg-white p-3.5 space-y-3">
                                     <x-kiosk-pin :karyawan="$daftarBaristaPengerjaan"
                                                  :terpilihId="$p->barista_id"
                                                  :aksi="route('antrean.lepas', $p)"
                                                  tombol="Konfirmasi Lepas">
-                                        <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">Alasan Lepas</label>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-[#85868a] mb-1">Alasan Lepas</label>
                                         <input name="alasan" type="text" required minlength="5" maxlength="500"
                                                placeholder="Alasan lepas (min. 5 huruf)"
-                                               class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs focus:border-orange-600 focus:bg-white focus:outline-none">
+                                               class="w-full rounded-2xl border border-[#e5d8ce] bg-[#fff9f4] px-3.5 py-2 text-xs text-[#4d3023] focus:border-[#ff820c] focus:bg-white focus:outline-none">
                                     </x-kiosk-pin>
 
                                     @if ($penyeliaLogin)
-                                        <form method="POST" action="{{ route('antrean.lepas', $p) }}" class="border-t border-stone-200 pt-2 flex gap-1.5">
+                                        <form method="POST" action="{{ route('antrean.lepas', $p) }}" class="border-t border-[#f0e2d6] pt-2.5 flex gap-1.5">
                                             @csrf
                                             <input name="alasan" type="text" required minlength="5" maxlength="500"
                                                    placeholder="Alasan lepas penyelia (min. 5 huruf)"
-                                                   class="flex-1 rounded-lg border border-stone-300 px-2.5 py-1 text-xs">
-                                            <button type="submit" class="rounded-lg bg-stone-800 px-3 py-1 text-xs font-bold text-white hover:bg-stone-700">
+                                                   class="flex-1 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
+                                            <button type="submit" class="rounded-xl bg-[#4d3023] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
                                                 Lepas (Penyelia)
                                             </button>
                                         </form>
@@ -198,7 +203,7 @@
                             </div>
                         </article>
                     @empty
-                        <p class="text-center text-sm text-stone-400 py-8">Belum ada pesanan yang sedang diproses.</p>
+                        <p class="text-center text-sm text-[#85868a] py-8">Belum ada pesanan yang sedang diproses.</p>
                     @endforelse
                 </div>
             </section>

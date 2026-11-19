@@ -74,7 +74,6 @@ class IzinPulangAwalController extends Controller
                 ->whereHas('jabatan', fn ($q) => $q->whereIn('kode', [
                     Jabatan::KODE_BARISTA,
                     Jabatan::KODE_KASIR,
-                    Jabatan::KODE_MANAJER,
                 ]))
                 ->orderBy('nama')
                 ->get();

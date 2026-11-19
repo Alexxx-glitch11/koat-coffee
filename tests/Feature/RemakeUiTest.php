@@ -144,24 +144,14 @@ class RemakeUiTest extends TestCase
         $this->assertSame('Rasa espresso terlalu asam', $segarKasir->remake_alasan);
         $this->assertNotNull($segarKasir->remake_at);
 
-        // 2. Manajer berhasil mencatat remake
+        // 2. Manajer ditolak (403) mencatat remake sesuai Use Case revisi
         $this->actingAs($manajer)
             ->post(route('remake.catat', $pesananManajer), [
                 'alasan' => 'Minuman dingin padahal pesan panas',
             ])
-            ->assertRedirect(route('remake.index'))
-            ->assertSessionHas('sukses', 'Pesanan RM-MNJ-01 dikembalikan ke antrean untuk dibuat ulang.');
+            ->assertForbidden();
 
-        $segarManajer = $pesananManajer->fresh();
-        $this->assertSame(Pesanan::STATUS_ANTRE, $segarManajer->status);
-        $this->assertSame($manajer->id, $segarManajer->remake_oleh);
-        $this->assertSame('Minuman dingin padahal pesan panas', $segarManajer->remake_alasan);
-
-        $auditManajer = AuditLog::where('aksi', 'pesanan.remake')
-            ->where('model_id', $pesananManajer->id)
-            ->firstOrFail();
-        $this->assertSame($manajer->id, $auditManajer->karyawan_id);
-        $this->assertSame($asalManajer->id, $auditManajer->data_sesudah['pengerjaan_asal_id']);
+        $this->assertSame(Pesanan::STATUS_SELESAI, $pesananManajer->fresh()->status);
     }
 
     public function test_pesanan_bukan_selesai_lewat_batas_alasan_pendek_dan_remake_kedua_ditolak_dengan_pesan_service(): void
@@ -296,19 +286,17 @@ class RemakeUiTest extends TestCase
             ]);
     }
 
-    public function test_tautan_navigasi_remake_hanya_tampil_untuk_kasir_dan_manajer(): void
+    public function test_tautan_navigasi_remake_hanya_tampil_untuk_kasir(): void
     {
         $urlRemake = route('remake.index');
 
-        foreach (['kasir', 'manajer'] as $peranBoleh) {
-            $pengguna = $this->buatKaryawan($peranBoleh);
-            $this->actingAs($pengguna)
-                ->get(route('beranda'))
-                ->assertOk()
-                ->assertSee('href="'.$urlRemake.'"', false);
-        }
+        $kasir = $this->buatKaryawan('kasir');
+        $this->actingAs($kasir)
+            ->get(route('beranda'))
+            ->assertOk()
+            ->assertSee('href="'.$urlRemake.'"', false);
 
-        foreach (['admin', 'barista'] as $peranTidakBoleh) {
+        foreach (['admin', 'barista', 'manajer'] as $peranTidakBoleh) {
             $pengguna = $this->buatKaryawan($peranTidakBoleh);
             $this->actingAs($pengguna)
                 ->get(route('beranda'))

@@ -23,10 +23,10 @@ class RemakeService
 
     public function catat(Pesanan $pesanan, Karyawan $pelaku, string $alasan): Pesanan
     {
-        if (! $pelaku->is_active || ! $pelaku->punyaPeran(Jabatan::KODE_KASIR, Jabatan::KODE_MANAJER)) {
+        if (! $pelaku->is_active || ! $pelaku->punyaPeran(Jabatan::KODE_KASIR)) {
             throw new AturanBisnisException(
                 AturanBisnisException::PERAN_TIDAK_SESUAI,
-                'Hanya kasir atau manajer yang boleh mencatat remake.'
+                'Hanya kasir yang boleh mencatat remake.'
             );
         }
 

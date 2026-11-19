@@ -67,8 +67,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/pesanan/{pesanan}/void', [KasirController::class, 'void'])->name('void');
     });
 
-    // Pencatatan remake pesanan selesai oleh kasir atau manajer (R10-1, F-13: tanpa kategori).
-    Route::middleware('peran:kasir,manajer')->prefix('remake')->name('remake.')->group(function () {
+    // Pencatatan remake pesanan selesai oleh kasir (R10-1, F-13: tanpa kategori).
+    Route::middleware('peran:kasir')->prefix('remake')->name('remake.')->group(function () {
         Route::get('/', [RemakeController::class, 'index'])->name('index');
         Route::post('/{pesanan}', [RemakeController::class, 'catat'])->name('catat');
     });

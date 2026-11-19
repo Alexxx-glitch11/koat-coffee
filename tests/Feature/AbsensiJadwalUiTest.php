@@ -49,15 +49,17 @@ class AbsensiJadwalUiTest extends TestCase
         return $k->fresh();
     }
 
-    public function test_kiosk_absen_tampil_dan_hanya_menampilkan_barista_kasir_manajer(): void
+    public function test_kiosk_absen_tampil_dan_hanya_menampilkan_barista_dan_kasir(): void
     {
         $barista = $this->buatKaryawanDenganPin('barista');
         $admin = $this->buatKaryawanDenganPin('admin');
+        $manajer = $this->buatKaryawanDenganPin('manajer');
 
         $this->get('/absen')
             ->assertOk()
             ->assertSee($barista->nama)
-            ->assertDontSee($admin->nama);
+            ->assertDontSee($admin->nama)
+            ->assertDontSee($manajer->nama);
     }
 
     public function test_kiosk_absen_masuk_dan_pulang_berhasil_dengan_pin_benar(): void

@@ -5,124 +5,196 @@
 @section('isi')
     @php
         $hargaMenu = $menuPerKategori->flatten()->mapWithKeys(fn ($m) => [$m->id => (float) $m->harga]);
+        $jumlahAwal = $menuPerKategori->flatten()->mapWithKeys(fn ($m) => [$m->id => (int) old("items.{$m->id}.jumlah", 0)]);
     @endphp
 
-    <div class="grid gap-6 lg:grid-cols-2">
-        {{-- Input pesanan. Total di layar hanya perkiraan; server menghitung ulang dari tabel menu. --}}
-        <section class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm" x-data="{ harga: @js($hargaMenu), jumlah: {}, total() { return Object.entries(this.jumlah).reduce((t, [id, n]) => t + (this.harga[id] || 0) * (parseInt(n) || 0), 0); } }">
-            <div class="mb-4 flex items-center justify-between border-b border-stone-100 pb-3">
-                <div>
-                    <h1 class="text-xl font-bold tracking-tight text-stone-900">Pesanan Baru</h1>
-                    <p class="text-xs text-stone-500">Pilih menu untuk dimasukkan ke antrean bar.</p>
+    <div class="space-y-5">
+        {{-- Header Bar Atas Full-Width --}}
+        <div class="koat-card px-6 py-4 border border-[#f5e7dc] flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Pesanan Baru</h1>
                 </div>
-                <span class="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-600 border border-orange-200">Kasir Aktif</span>
+                <p class="mt-0.5 pl-5 text-xs text-[#85868a]">Pilih menu untuk dimasukkan ke antrean bar.</p>
             </div>
 
-            @if ($errors->any())
-                <div role="alert" class="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-                    <ul class="list-inside list-disc">
-                        @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
-                    </ul>
-                </div>
-            @endif
+            <span class="inline-flex items-center gap-2 rounded-full bg-[#fff9f4] px-4 py-1.5 text-xs font-bold text-[#4d3023] border border-[#f0e2d6]">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Kasir Aktif
+            </span>
+        </div>
 
-            <form method="POST" action="{{ route('kasir.simpan') }}" class="space-y-5">
-                @csrf
-                @forelse ($menuPerKategori as $kategori => $daftar)
-                    <fieldset class="rounded-xl border border-stone-200 p-3 bg-stone-50/50">
-                        <legend class="px-2 text-xs font-bold uppercase tracking-wider text-orange-600">{{ $kategori }}</legend>
-                        <div class="mt-1 divide-y divide-stone-200 rounded-lg bg-white border border-stone-200">
-                            @foreach ($daftar as $m)
-                                <div class="flex items-center justify-between gap-3 p-3">
-                                    <label for="menu-{{ $m->id }}" class="flex-1 cursor-pointer">
-                                        <span class="font-semibold text-stone-900 block">{{ $m->nama }}</span>
-                                        <span class="text-xs font-mono font-medium text-stone-500">Rp {{ number_format((float) $m->harga, 0, ',', '.') }}</span>
-                                    </label>
-                                    <input type="hidden" name="items[{{ $m->id }}][menu_id]" value="{{ $m->id }}">
-                                    <input id="menu-{{ $m->id }}" type="number" min="0" max="99" inputmode="numeric"
-                                           name="items[{{ $m->id }}][jumlah]" value="{{ old("items.{$m->id}.jumlah", 0) }}"
-                                           x-model="jumlah[{{ $m->id }}]"
-                                           class="w-16 rounded-lg border border-stone-300 px-2 py-1.5 text-center font-mono text-sm focus:border-orange-600 focus:outline-none focus:ring-1 focus:ring-orange-600">
-                                </div>
-                            @endforeach
-                        </div>
-                    </fieldset>
-                @empty
-                    <p class="text-sm text-stone-500">Belum ada menu yang tersedia.</p>
-                @endforelse
-
-                <div class="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
-                    <label for="nomor_meja" class="block text-xs font-bold uppercase tracking-wider text-stone-600">Nomor Meja (opsional)</label>
-                    <input id="nomor_meja" name="nomor_meja" type="number" min="1" inputmode="numeric" value="{{ old('nomor_meja') }}"
-                           placeholder="Kosongkan jika take-away"
-                           class="mt-1 w-full sm:w-48 rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none focus:ring-1 focus:ring-orange-600">
+        <div class="grid gap-6 lg:grid-cols-12 items-start">
+            {{-- Kolom Kiri (8/12): Katalog Menu. Total di layar hanya perkiraan; server menghitung ulang dari tabel menu. --}}
+            <section class="lg:col-span-8 koat-card p-6 border border-[#f5e7dc]"
+                     x-data="{
+                         harga: @js($hargaMenu),
+                         jumlah: @js($jumlahAwal),
+                         ubah(id, delta) {
+                             const sekarang = parseInt(this.jumlah[id]) || 0;
+                             this.jumlah[id] = Math.min(99, Math.max(0, sekarang + delta));
+                         },
+                         total() {
+                             return Object.entries(this.jumlah).reduce((t, [id, n]) => t + (this.harga[id] || 0) * (parseInt(n) || 0), 0);
+                         }
+                     }">
+                <div class="mb-4 border-b border-[#f0e2d6] pb-3">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Katalog Menu</h2>
+                    <p class="text-xs text-[#85868a]">Pilih jumlah untuk setiap menu</p>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-4 border-t border-stone-100 pt-4">
-                    <div>
-                        <span class="text-xs text-stone-500 block uppercase font-bold tracking-wider">Perkiraan Total</span>
-                        <strong class="text-2xl font-black font-mono text-stone-900" x-text="'Rp ' + total().toLocaleString('id-ID')">Rp 0</strong>
-                    </div>
-                    <button type="submit" class="rounded-xl bg-orange-600 px-6 py-3 font-bold text-white shadow-sm transition hover:bg-orange-500 active:scale-95">
-                        Simpan Pesanan &rarr;
-                    </button>
-                </div>
-            </form>
-        </section>
-
-        {{-- Daftar pesanan hari ini. --}}
-        <section class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-            <div class="mb-4 flex items-center justify-between border-b border-stone-100 pb-3">
-                <h2 class="text-xl font-bold tracking-tight text-stone-900">Pesanan Hari Ini</h2>
-                <span class="text-xs font-mono text-stone-400">Total: {{ $pesananHariIni->count() }}</span>
-            </div>
-
-            <div class="space-y-3">
-                @forelse ($pesananHariIni as $p)
-                    <article class="rounded-xl border border-stone-200 p-4 transition hover:border-stone-300 bg-stone-50/30">
-                        <header class="flex items-center justify-between">
-                            <strong class="font-mono text-base font-bold text-stone-900">{{ $p->kode }}</strong>
-                            @php
-                                $badgeColor = match($p->status) {
-                                    \App\Models\Pesanan::STATUS_SELESAI => 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                                    \App\Models\Pesanan::STATUS_VOID => 'bg-red-100 text-red-800 border-red-200',
-                                    \App\Models\Pesanan::STATUS_DIPROSES => 'bg-orange-100 text-orange-800 border-orange-200',
-                                    default => 'bg-stone-200 text-stone-800 border-stone-300'
-                                };
-                            @endphp
-                            <span class="rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wider {{ $badgeColor }}">
-                                {{ str_replace('_', ' ', $p->status) }}
-                            </span>
-                        </header>
-                        <p class="mt-1 text-xs text-stone-500 font-mono">
-                            {{ $p->created_at->format('H:i') }}
-                            @if ($p->nomor_meja) &middot; <span class="font-bold text-stone-700">Meja {{ $p->nomor_meja }}</span> @endif
-                            &middot; <span class="font-bold text-stone-900">Rp {{ number_format((float) $p->total, 0, ',', '.') }}</span>
-                        </p>
-                        <ul class="mt-2 space-y-0.5 text-xs text-stone-700">
-                            @foreach ($p->detail as $d)
-                                <li><strong class="text-orange-600">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}</li>
-                            @endforeach
+                @if ($errors->any())
+                    <div role="alert" class="mb-4 rounded-2xl border border-red-300 bg-red-50 p-3.5 text-sm text-red-800">
+                        <ul class="list-inside list-disc">
+                            @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
                         </ul>
+                    </div>
+                @endif
 
-                        @if ($p->status === \App\Models\Pesanan::STATUS_VOID)
-                            <p class="mt-2 text-xs font-medium text-red-700 bg-red-50 p-2 rounded-lg border border-red-200">
-                                Dibatalkan: {{ $p->void_alasan }}
+                <form method="POST" action="{{ route('kasir.simpan') }}" class="space-y-5">
+                    @csrf
+
+                    @forelse ($menuPerKategori as $kategori => $daftar)
+                        <div>
+                            <h3 class="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#ff7900]">{{ $kategori }}</h3>
+                            <div class="grid gap-2.5 sm:grid-cols-2">
+                                @foreach ($daftar as $m)
+                                    <div class="flex items-center justify-between gap-3 rounded-2xl border border-[#efe3da] bg-white px-4 py-3 transition hover:border-[#ff820c]/50 {{ $loop->last && $loop->count % 2 === 1 ? 'sm:col-span-2' : '' }}">
+                                        <label for="menu-{{ $m->id }}" class="min-w-0 flex-1 cursor-pointer">
+                                            <span class="block truncate text-sm font-bold text-[#4d3023]">{{ $m->nama }}</span>
+                                            <span class="block text-xs font-medium text-[#85868a]">Rp {{ number_format((float) $m->harga, 0, ',', '.') }}</span>
+                                        </label>
+
+                                        <input type="hidden" name="items[{{ $m->id }}][menu_id]" value="{{ $m->id }}">
+
+                                        <div class="inline-flex items-center rounded-xl border border-[#e8dcd3] bg-[#fff9f4] px-1 py-0.5 shrink-0">
+                                            <button type="button"
+                                                    @click="ubah({{ $m->id }}, -1)"
+                                                    aria-label="Kurangi {{ $m->nama }}"
+                                                    class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#85868a] hover:bg-[#fde8d7] hover:text-[#4d3023] transition cursor-pointer">
+                                                &minus;
+                                            </button>
+                                            <input id="menu-{{ $m->id }}"
+                                                   type="number"
+                                                   min="0"
+                                                   max="99"
+                                                   inputmode="numeric"
+                                                   name="items[{{ $m->id }}][jumlah]"
+                                                   x-model.number="jumlah[{{ $m->id }}]"
+                                                   class="w-10 border-0 bg-transparent p-0 text-center font-mono text-sm font-bold text-[#4d3023] focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                            <button type="button"
+                                                    @click="ubah({{ $m->id }}, 1)"
+                                                    aria-label="Tambah {{ $m->nama }}"
+                                                    class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#ff7900] hover:bg-[#fde8d7] transition cursor-pointer">
+                                                +
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-sm text-[#85868a]">Belum ada menu yang tersedia.</p>
+                    @endforelse
+
+                    {{-- Baris Nomor Meja & Perkiraan Total --}}
+                    <div class="grid gap-3 sm:grid-cols-12 items-end pt-2 border-t border-[#f0e2d6]">
+                        <div class="sm:col-span-5">
+                            <label for="nomor_meja" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1.5">
+                                Nomor Meja (Opsional)
+                            </label>
+                            <input id="nomor_meja"
+                                   name="nomor_meja"
+                                   type="number"
+                                   min="1"
+                                   inputmode="numeric"
+                                   value="{{ old('nomor_meja') }}"
+                                   placeholder="Contoh: 05"
+                                   class="w-full rounded-2xl border border-[#e5d8ce] bg-[#f7f3f0] px-4 py-2.5 text-sm font-medium text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
+                        </div>
+
+                        <div class="sm:col-span-7 rounded-2xl bg-[#fde8d7]/70 px-5 py-2.5">
+                            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#85868a]">Perkiraan Total</span>
+                            <strong class="text-xl sm:text-2xl font-extrabold font-mono text-[#4d3023]" x-text="'Rp ' + total().toLocaleString('id-ID')">Rp 0</strong>
+                        </div>
+                    </div>
+
+                    {{-- Tombol Simpan Pesanan Full-Width --}}
+                    <button type="submit"
+                            class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ff7900] py-3.5 text-base font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] transition hover:bg-[#e56d00] active:scale-[0.99] cursor-pointer">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                        </svg>
+                        <span>Simpan Pesanan &rarr;</span>
+                    </button>
+                </form>
+            </section>
+
+            {{-- Kolom Kanan (4/12): Daftar Pesanan Hari Ini --}}
+            <section class="lg:col-span-4 koat-card p-6 border border-[#f5e7dc]">
+                <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Pesanan Hari Ini</h2>
+                    <span class="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-mono font-bold text-emerald-800">
+                        Total: {{ $pesananHariIni->count() }}
+                    </span>
+                </div>
+
+                <div class="space-y-3">
+                    @forelse ($pesananHariIni as $p)
+                        <article class="rounded-2xl border border-[#efe3da] bg-[#fff9f4]/60 p-4 transition hover:border-[#ff820c]/40">
+                            <header class="flex items-center justify-between">
+                                <strong class="font-mono text-base font-bold text-[#4d3023]">{{ $p->kode }}</strong>
+                                @php
+                                    $badgeColor = match($p->status) {
+                                        \App\Models\Pesanan::STATUS_SELESAI => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                                        \App\Models\Pesanan::STATUS_VOID => 'bg-red-100 text-red-800 border-red-200',
+                                        \App\Models\Pesanan::STATUS_DIPROSES => 'bg-orange-100 text-orange-800 border-orange-200',
+                                        default => 'bg-stone-200 text-stone-800 border-stone-300'
+                                    };
+                                @endphp
+                                <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider {{ $badgeColor }}">
+                                    {{ str_replace('_', ' ', $p->status) }}
+                                </span>
+                            </header>
+                            <p class="mt-1 text-xs text-[#85868a] font-mono">
+                                {{ $p->created_at->format('H:i') }}
+                                @if ($p->nomor_meja) &middot; <span class="font-bold text-[#4d3023]">Meja {{ $p->nomor_meja }}</span> @endif
+                                &middot; <span class="font-bold text-[#4d3023]">Rp {{ number_format((float) $p->total, 0, ',', '.') }}</span>
                             </p>
-                        @elseif (in_array($p->status, [\App\Models\Pesanan::STATUS_MENUNGGU_KONFIRMASI, \App\Models\Pesanan::STATUS_ANTRE, \App\Models\Pesanan::STATUS_DIPROSES], true))
-                            <form method="POST" action="{{ route('kasir.void', $p) }}" class="mt-3 flex gap-2 border-t border-stone-200 pt-2.5">
-                                @csrf
-                                <input name="alasan" type="text" required minlength="5" maxlength="500" placeholder="Alasan void (min. 5 huruf)"
-                                       class="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs focus:border-red-600 focus:outline-none focus:ring-1 focus:ring-red-600">
-                                <button type="submit" class="rounded-lg bg-red-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-red-600 transition"
-                                        onclick="return confirm('Batalkan pesanan ini?')">Void</button>
-                            </form>
-                        @endif
-                    </article>
-                @empty
-                    <p class="text-center text-sm text-stone-500 py-8">Belum ada pesanan hari ini.</p>
-                @endforelse
-            </div>
-        </section>
+                            <ul class="mt-2 space-y-0.5 text-xs text-[#4d3023]">
+                                @foreach ($p->detail as $d)
+                                    <li><strong class="text-[#ff7900]">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}</li>
+                                @endforeach
+                            </ul>
+
+                            @if ($p->status === \App\Models\Pesanan::STATUS_VOID)
+                                <p class="mt-2 text-xs font-medium text-red-700 bg-red-50 p-2 rounded-xl border border-red-200">
+                                    Dibatalkan: {{ $p->void_alasan }}
+                                </p>
+                            @elseif (in_array($p->status, [\App\Models\Pesanan::STATUS_MENUNGGU_KONFIRMASI, \App\Models\Pesanan::STATUS_ANTRE, \App\Models\Pesanan::STATUS_DIPROSES], true))
+                                <form method="POST" action="{{ route('kasir.void', $p) }}" class="mt-3 flex gap-2 border-t border-[#efe3da] pt-2.5">
+                                    @csrf
+                                    <input name="alasan" type="text" required minlength="5" maxlength="500" placeholder="Alasan void (min. 5 huruf)"
+                                           class="flex-1 min-w-0 rounded-xl border border-[#e5d8ce] bg-white px-3 py-1.5 text-xs focus:border-red-600 focus:outline-none focus:ring-1 focus:ring-red-600">
+                                    <button type="submit" class="rounded-xl bg-red-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-red-600 transition shrink-0 cursor-pointer"
+                                            onclick="return confirm('Batalkan pesanan ini?')">Void</button>
+                                </form>
+                            @endif
+                        </article>
+                    @empty
+                        <div class="flex flex-col items-center justify-center py-12 text-center">
+                            <span class="flex h-14 w-14 items-center justify-center rounded-full bg-[#fde8d7]/70 text-[#ff7900]">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                            </span>
+                            <p class="mt-3 text-sm font-bold text-[#4d3023]">Belum ada pesanan hari ini</p>
+                            <p class="mt-1 text-xs text-[#85868a]">Pesanan yang sudah disimpan akan muncul di sini.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </section>
+        </div>
     </div>
 @endsection

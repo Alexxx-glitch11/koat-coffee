@@ -16,8 +16,8 @@
       x-data="{ pin: '' }" autocomplete="off">
     @csrf
     <div>
-        <label for="kiosk-karyawan" class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">Nama Karyawan</label>
-        <select id="kiosk-karyawan" name="karyawan_id" required class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-base font-medium text-stone-900 focus:border-orange-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-orange-600">
+        <label for="kiosk-karyawan" class="block text-xs font-bold uppercase tracking-wider text-[#85868a] mb-1.5">Nama Karyawan</label>
+        <select id="kiosk-karyawan" name="karyawan_id" required class="w-full rounded-2xl border border-[#e5d8ce] bg-[#fff9f4] px-3.5 py-2.5 text-base font-medium text-[#4d3023] focus:border-[#ff820c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
             <option value="">-- Pilih nama Anda --</option>
             @foreach ($karyawan as $k)
                 <option value="{{ $k->id }}" @selected((string) old('karyawan_id', $terpilihId) === (string) $k->id)>{{ $k->nama }}</option>
@@ -32,23 +32,23 @@
     @endif
 
     <div>
-        <label for="kiosk-pin" class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-1">PIN Keamanan</label>
+        <label for="kiosk-pin" class="block text-xs font-bold uppercase tracking-wider text-[#85868a] mb-1.5">PIN Keamanan</label>
         <input id="kiosk-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required
                x-model="pin" placeholder="••••"
-               class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-center font-mono text-2xl font-bold tracking-widest text-stone-900 focus:border-orange-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-orange-600">
-        <div class="mt-2.5 grid grid-cols-3 gap-1.5" aria-hidden="true">
+               class="w-full rounded-2xl border border-[#e5d8ce] bg-[#fff9f4] px-3.5 py-2.5 text-center font-mono text-2xl font-bold tracking-widest text-[#4d3023] focus:border-[#ff820c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
+        <div class="mt-3 grid grid-cols-3 gap-2" aria-hidden="true">
             @foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $angka)
-                <button type="button" class="rounded-lg border border-stone-200 bg-stone-100 py-2.5 font-mono text-lg font-semibold text-stone-800 transition hover:bg-orange-50 hover:border-orange-300 active:scale-95"
+                <button type="button" class="rounded-xl border border-[#ede2d9] bg-[#f7f2ee] py-2.5 font-mono text-lg font-semibold text-[#4d3023] transition hover:bg-[#fde8d7] hover:border-[#ff820c]/50 active:scale-95 cursor-pointer"
                         x-on:click="if (pin.length < 8) pin += '{{ $angka }}'">{{ $angka }}</button>
             @endforeach
-            <button type="button" class="rounded-lg border border-stone-200 bg-stone-100 py-2.5 text-xs font-bold uppercase text-stone-600 transition hover:bg-stone-200 active:scale-95" x-on:click="pin = ''">Hapus</button>
-            <button type="button" class="rounded-lg border border-stone-200 bg-stone-100 py-2.5 font-mono text-lg font-semibold text-stone-800 transition hover:bg-orange-50 hover:border-orange-300 active:scale-95"
+            <button type="button" class="rounded-xl border border-[#ede2d9] bg-[#f7f2ee] py-2.5 text-xs font-bold uppercase text-[#85868a] transition hover:bg-[#efe4dc] active:scale-95 cursor-pointer" x-on:click="pin = ''">Hapus</button>
+            <button type="button" class="rounded-xl border border-[#ede2d9] bg-[#f7f2ee] py-2.5 font-mono text-lg font-semibold text-[#4d3023] transition hover:bg-[#fde8d7] hover:border-[#ff820c]/50 active:scale-95 cursor-pointer"
                     x-on:click="if (pin.length < 8) pin += '0'">0</button>
-            <button type="button" class="rounded-lg border border-stone-200 bg-stone-100 py-2.5 text-base font-bold text-stone-600 transition hover:bg-stone-200 active:scale-95" x-on:click="pin = pin.slice(0, -1)">&larr;</button>
+            <button type="button" class="rounded-xl border border-[#ede2d9] bg-[#f7f2ee] py-2.5 text-base font-bold text-[#85868a] transition hover:bg-[#efe4dc] active:scale-95 cursor-pointer" x-on:click="pin = pin.slice(0, -1)">&larr;</button>
         </div>
     </div>
 
-    <button type="submit" class="w-full rounded-xl bg-orange-600 py-3 text-base font-bold text-white shadow-sm transition hover:bg-orange-500 active:scale-[0.99]">
+    <button type="submit" class="w-full rounded-full bg-[#ff7900] py-3.5 text-base font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] transition hover:bg-[#e56d00] active:scale-[0.99] cursor-pointer">
         {{ $tombol }}
     </button>
 </form>

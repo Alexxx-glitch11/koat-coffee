@@ -3,197 +3,270 @@
 @section('judul', 'Kelola Shift & Jadwal')
 
 @section('isi')
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-            <h1 class="text-xl font-semibold">Kelola Shift, Jadwal Kerja & Koreksi Absensi</h1>
-            <p class="text-sm text-stone-600">
-                Periode tampilan: {{ $mulaiMinggu->toDateString() }} s/d {{ $akhirMinggu->toDateString() }}
-            </p>
-        </div>
-
-        <form method="GET" action="{{ route('admin.jadwal.index') }}" class="flex items-center gap-2 text-sm">
-            <label for="mulai">Mulai minggu:</label>
-            <input id="mulai" name="mulai" type="date" value="{{ $mulaiMinggu->toDateString() }}"
-                   class="rounded border border-stone-300 bg-white px-2 py-1">
-            <button type="submit" class="rounded bg-stone-900 px-3 py-1 text-white hover:bg-stone-700">Tampilkan</button>
-        </form>
-    </div>
-
-    {{-- Pengingat privasi kesehatan wajib sesuai AGENTS.md bagian 4 --}}
-    <div class="mb-4 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <strong>Pengingat Privasi:</strong> Jangan pernah menuliskan diagnosis medis atau rincian kesehatan pribadi
-        pada kolom alasan. Untuk izin sakit, cukup pilih kategori <code>sakit</code>.
-    </div>
-
-    @if ($errors->any())
-        <div role="alert" class="mb-4 rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
-            </ul>
-        </div>
-    @endif
-
-    <div class="grid gap-6 lg:grid-cols-2">
-        {{-- Bagian 1: Data Master Shift --}}
-        <section class="rounded bg-white p-4 shadow">
-            <h2 class="mb-3 text-lg font-semibold">Data Master Shift</h2>
-
-            <div class="mb-4 space-y-2">
-                @foreach ($daftarShift as $s)
-                    <form method="POST" action="{{ route('admin.jadwal.shift.ubah', $s) }}" class="grid grid-cols-5 items-center gap-2 rounded border p-2 text-sm">
-                        @csrf
-                        <input name="nama" type="text" value="{{ $s->nama }}" required class="rounded border px-2 py-1">
-                        <input name="jam_mulai" type="text" value="{{ $s->jam_mulai }}" required class="rounded border px-2 py-1" title="Jam mulai (HH:MM:SS)">
-                        <input name="jam_selesai" type="text" value="{{ $s->jam_selesai }}" required class="rounded border px-2 py-1" title="Jam selesai (HH:MM:SS)">
-                        <input name="toleransi_terlambat_menit" type="number" min="0" max="180" value="{{ $s->toleransi_terlambat_menit }}" required class="rounded border px-2 py-1" title="Toleransi (menit)">
-                        <button type="submit" class="rounded bg-stone-800 px-2 py-1 text-xs text-white hover:bg-stone-700">Simpan</button>
-                    </form>
-                @endforeach
+    <div class="space-y-5">
+        {{-- Header Bar Atas Full-Width --}}
+        <div class="koat-card px-6 py-4 border border-[#f5e7dc] flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Shift &amp; Jadwal</h1>
+                </div>
+                <p class="mt-0.5 pl-5 text-xs text-[#85868a]">
+                    Atur pembagian shift dan jadwal kerja mingguan karyawan ({{ $mulaiMinggu->toDateString() }} s/d {{ $akhirMinggu->toDateString() }}).
+                </p>
             </div>
 
-            <h3 class="mb-2 text-sm font-semibold">Tambah Shift Baru</h3>
-            <form method="POST" action="{{ route('admin.jadwal.shift.simpan') }}" class="grid grid-cols-5 items-center gap-2 text-sm">
-                @csrf
-                <input name="nama" type="text" placeholder="Nama" required class="rounded border px-2 py-1">
-                <input name="jam_mulai" type="text" placeholder="08:00:00" required class="rounded border px-2 py-1">
-                <input name="jam_selesai" type="text" placeholder="16:00:00" required class="rounded border px-2 py-1">
-                <input name="toleransi_terlambat_menit" type="number" min="0" max="180" value="15" required class="rounded border px-2 py-1">
-                <button type="submit" class="rounded bg-stone-900 px-2 py-1 text-xs text-white hover:bg-stone-700">Tambah</button>
+            <span class="inline-flex items-center gap-2 rounded-full bg-[#fff9f4] px-4 py-1.5 text-xs font-bold text-[#4d3023] border border-[#f0e2d6]">
+                {{ $karyawanTerjadwal->count() }} karyawan &bull; {{ $daftarJadwal->count() }} jadwal
+            </span>
+        </div>
+
+        {{-- Bar Filter Minggu --}}
+        <div class="koat-card px-6 py-4 border border-[#f5e7dc] flex flex-wrap items-center justify-between gap-3">
+            <form method="GET" action="{{ route('admin.jadwal.index') }}" class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+                <label for="mulai" class="font-bold text-[#4d3023]">Mulai minggu:</label>
+                <input id="mulai" name="mulai" type="date" value="{{ $mulaiMinggu->toDateString() }}"
+                       class="rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#4d3023] focus:border-[#ff820c] focus:outline-none">
+                <button type="submit"
+                        class="rounded-2xl bg-[#ff7900] px-5 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#e56d00] transition cursor-pointer">
+                    Tampilkan
+                </button>
             </form>
-        </section>
 
-        {{-- Bagian 2: Buat Jadwal Kerja --}}
-        <section class="rounded bg-white p-4 shadow">
-            <h2 class="mb-3 text-lg font-semibold">Buat Jadwal Kerja</h2>
-            <form method="POST" action="{{ route('admin.jadwal.buat') }}" class="space-y-3 text-sm">
-                @csrf
-                <div>
-                    <label for="jadwal-karyawan" class="block font-medium">Karyawan</label>
-                    <select id="jadwal-karyawan" name="karyawan_id" required class="mt-1 w-full rounded border px-3 py-2">
-                        <option value="">Pilih karyawan</option>
-                        @foreach ($karyawanTerjadwal as $k)
-                            <option value="{{ $k->id }}">{{ $k->nama }} ({{ $k->jabatan?->nama }})</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="jadwal-shift" class="block font-medium">Shift</label>
-                        <select id="jadwal-shift" name="shift_id" required class="mt-1 w-full rounded border px-3 py-2">
-                            @foreach ($daftarShift as $s)
-                                <option value="{{ $s->id }}">{{ $s->nama }} ({{ $s->jam_mulai }} - {{ $s->jam_selesai }})</option>
-                            @endforeach
-                        </select>
+            {{-- Pengingat privasi kesehatan wajib sesuai AGENTS.md bagian 4 --}}
+            <div class="text-xs text-[#85868a]">
+                <strong class="text-[#b84b0a]">Pengingat Privasi:</strong> Jangan menuliskan diagnosis medis; untuk sakit pilih kategori <code>sakit</code>.
+            </div>
+        </div>
+
+        @if ($errors->any())
+            <div role="alert" class="rounded-2xl border border-red-300 bg-red-50 px-5 py-3.5 text-sm text-red-800">
+                <ul class="list-inside list-disc">
+                    @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div class="grid gap-6 lg:grid-cols-12 items-start">
+            {{-- Kolom Kiri (8/12): Jadwal Minggu Ini & Koreksi Absen Pulang --}}
+            <div class="lg:col-span-8 space-y-6">
+                {{-- Daftar Jadwal Mingguan & Tindakan --}}
+                <section class="koat-card p-6 border border-[#f5e7dc]">
+                    <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
+                        <h2 class="text-lg font-extrabold text-[#4d3023]">Jadwal Kerja ({{ $daftarJadwal->count() }})</h2>
+                        <span class="rounded-full bg-[#fde8d7] px-3 py-0.5 text-[11px] font-extrabold uppercase text-[#b84b0a]">Mingguan</span>
                     </div>
-                    <div>
-                        <label for="jadwal-tanggal" class="block font-medium">Tanggal</label>
-                        <input id="jadwal-tanggal" name="tanggal" type="date" value="{{ now()->toDateString() }}" required
-                               class="mt-1 w-full rounded border px-3 py-2">
+
+                    <div class="space-y-3">
+                        @forelse ($daftarJadwal as $j)
+                            <article class="rounded-2xl border border-[#efe3da] bg-[#fff9f4]/70 p-4 text-sm">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="text-[#4d3023]">
+                                        <strong class="font-mono">{{ $j->tanggal?->format('Y-m-d') }}</strong> &middot;
+                                        <strong>{{ $j->karyawan?->nama }}</strong>
+                                        <span class="text-xs text-[#85868a]">({{ $j->karyawan?->jabatan?->nama }})</span> &middot;
+                                        <span class="font-semibold text-[#b84b0a]">Shift {{ $j->shift?->nama }}</span>
+                                        <span class="text-xs font-mono text-[#85868a]">({{ $j->shift?->jam_mulai }} - {{ $j->shift?->jam_selesai }})</span>
+                                    </div>
+                                    <span class="rounded-full bg-[#fde8d7] px-3 py-0.5 text-[11px] font-extrabold uppercase text-[#b84b0a]">{{ $j->status }}</span>
+                                </div>
+
+                                @if ($j->status === \App\Models\JadwalKerja::STATUS_DIJADWALKAN && ! $j->absensi)
+                                    <div class="mt-3 grid gap-2.5 md:grid-cols-3 pt-3 border-t border-[#efe3da]">
+                                        {{-- Ganti Shift --}}
+                                        <form method="POST" action="{{ route('admin.jadwal.ganti-shift', $j) }}" class="flex flex-wrap gap-1.5">
+                                            @csrf
+                                            <select name="shift_id" required class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
+                                                @foreach ($daftarShift as $s)
+                                                    <option value="{{ $s->id }}" @selected($s->id === $j->shift_id)>{{ $s->nama }}</option>
+                                                @endforeach
+                                            </select>
+                                            <input name="alasan" type="text" required minlength="5" placeholder="Alasan ganti shift"
+                                                   class="flex-1 min-w-[100px] rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
+                                            <button type="submit" class="rounded-xl bg-[#4d3023] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
+                                                Ganti Shift
+                                            </button>
+                                        </form>
+
+                                        {{-- Tandai Izin (hanya kategori, tanpa diagnosis bebas) --}}
+                                        <form method="POST" action="{{ route('admin.jadwal.izin', $j) }}" class="flex gap-1.5">
+                                            @csrf
+                                            <select name="kategori" required class="flex-1 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
+                                                @foreach ($kategoriIzin as $kat)
+                                                    <option value="{{ $kat }}">Izin: {{ $kat }}</option>
+                                                @endforeach
+                                            </select>
+                                            <button type="submit" class="rounded-xl bg-[#ff7900] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#e56d00] transition cursor-pointer">
+                                                Tandai Izin
+                                            </button>
+                                        </form>
+
+                                        {{-- Hapus Jadwal --}}
+                                        <form method="POST" action="{{ route('admin.jadwal.hapus', $j) }}" class="flex gap-1.5">
+                                            @csrf
+                                            <input name="alasan" type="text" required minlength="5" placeholder="Alasan hapus jadwal"
+                                                   class="flex-1 min-w-[100px] rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
+                                            <button type="submit" class="rounded-xl bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 transition cursor-pointer">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
+                                @elseif ($j->status === \App\Models\JadwalKerja::STATUS_ALPA && ! $j->absensi)
+                                    {{-- Koreksi Alpa Menjadi Izin --}}
+                                    <form method="POST" action="{{ route('admin.jadwal.koreksi-alpa', $j) }}" class="mt-3 flex flex-wrap gap-2 pt-3 border-t border-[#efe3da]">
+                                        @csrf
+                                        <select name="kategori" required class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
+                                            @foreach ($kategoriIzin as $kat)
+                                                <option value="{{ $kat }}">{{ $kat }}</option>
+                                            @endforeach
+                                        </select>
+                                        <input name="alasan" type="text" required minlength="5"
+                                               placeholder="Alasan koreksi alpa (tanpa diagnosis kesehatan)"
+                                               class="flex-1 rounded-xl border border-[#e5d8ce] bg-white px-3 py-1.5 text-xs text-[#4d3023]">
+                                        <button type="submit" class="rounded-xl bg-[#ff7900] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#e56d00] transition cursor-pointer">
+                                            Koreksi Alpa &rarr; Izin
+                                        </button>
+                                    </form>
+                                @endif
+                            </article>
+                        @empty
+                            <p class="py-4 text-center text-sm text-[#85868a]">Tidak ada jadwal pada rentang minggu ini.</p>
+                        @endforelse
                     </div>
-                </div>
-                <button type="submit" class="rounded bg-stone-900 px-4 py-2 text-white hover:bg-stone-700">Tambah Jadwal</button>
-            </form>
-        </section>
-    </div>
+                </section>
 
-    {{-- Bagian 3: Daftar Jadwal Mingguan & Tindakan --}}
-    <section class="mt-6 rounded bg-white p-4 shadow">
-        <h2 class="mb-3 text-lg font-semibold">Jadwal Kerja ({{ $daftarJadwal->count() }})</h2>
-
-        @forelse ($daftarJadwal as $j)
-            <article class="mb-3 rounded border p-3 text-sm">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <strong>{{ $j->tanggal?->format('Y-m-d') }}</strong> &middot;
-                        <strong>{{ $j->karyawan?->nama }}</strong> ({{ $j->karyawan?->jabatan?->nama }}) &middot;
-                        Shift {{ $j->shift?->nama }} ({{ $j->shift?->jam_mulai }} - {{ $j->shift?->jam_selesai }})
+                {{-- Koreksi Absen Pulang --}}
+                <section class="koat-card p-6 border border-[#f5e7dc]">
+                    <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-[#4d3023]">Koreksi Absen Pulang ({{ $absensiBelumPulang->count() }})</h2>
+                            <p class="text-xs text-[#85868a]">Absensi terbuka yang belum memiliki waktu pulang.</p>
+                        </div>
                     </div>
-                    <span class="rounded bg-stone-200 px-2 py-0.5 text-xs uppercase">{{ $j->status }}</span>
-                </div>
 
-                @if ($j->status === \App\Models\JadwalKerja::STATUS_DIJADWALKAN && ! $j->absensi)
-                    <div class="mt-3 grid gap-3 md:grid-cols-3">
-                        {{-- Ganti Shift --}}
-                        <form method="POST" action="{{ route('admin.jadwal.ganti-shift', $j) }}" class="flex flex-wrap gap-1">
-                            @csrf
-                            <select name="shift_id" required class="rounded border px-2 py-1 text-xs">
-                                @foreach ($daftarShift as $s)
-                                    <option value="{{ $s->id }}" @selected($s->id === $j->shift_id)>{{ $s->nama }}</option>
-                                @endforeach
-                            </select>
-                            <input name="alasan" type="text" required minlength="5" placeholder="Alasan ganti shift"
-                                   class="flex-1 rounded border px-2 py-1 text-xs">
-                            <button type="submit" class="rounded bg-stone-800 px-2 py-1 text-xs text-white">Ganti Shift</button>
-                        </form>
-
-                        {{-- Tandai Izin (hanya kategori, tanpa diagnosis bebas) --}}
-                        <form method="POST" action="{{ route('admin.jadwal.izin', $j) }}" class="flex gap-1">
-                            @csrf
-                            <select name="kategori" required class="flex-1 rounded border px-2 py-1 text-xs">
-                                @foreach ($kategoriIzin as $kat)
-                                    <option value="{{ $kat }}">Izin: {{ $kat }}</option>
-                                @endforeach
-                            </select>
-                            <button type="submit" class="rounded bg-amber-700 px-2 py-1 text-xs text-white">Tandai Izin</button>
-                        </form>
-
-                        {{-- Hapus Jadwal --}}
-                        <form method="POST" action="{{ route('admin.jadwal.hapus', $j) }}" class="flex gap-1">
-                            @csrf
-                            <input name="alasan" type="text" required minlength="5" placeholder="Alasan hapus jadwal"
-                                   class="flex-1 rounded border px-2 py-1 text-xs">
-                            <button type="submit" class="rounded bg-red-700 px-2 py-1 text-xs text-white">Hapus</button>
-                        </form>
+                    <div class="space-y-3">
+                        @forelse ($absensiBelumPulang as $a)
+                            <form method="POST" action="{{ route('admin.jadwal.koreksi-pulang', $a) }}"
+                                  class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#efe3da] bg-[#fff9f4]/70 p-4 text-sm">
+                                @csrf
+                                <div class="text-[#4d3023]">
+                                    <strong>{{ $a->karyawan?->nama }}</strong> &middot;
+                                    Shift {{ $a->jadwalKerja?->shift?->nama }} &middot;
+                                    <span class="text-xs font-mono text-[#85868a]">Masuk: {{ $a->waktu_masuk?->format('Y-m-d H:i:s') }}</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input name="waktu_pulang" type="datetime-local" required
+                                           value="{{ now()->format('Y-m-d\TH:i') }}"
+                                           class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
+                                    <input name="alasan" type="text" required minlength="5"
+                                           placeholder="Alasan koreksi pulang (min. 5 huruf)"
+                                           class="rounded-xl border border-[#e5d8ce] bg-white px-3 py-1.5 text-xs text-[#4d3023]">
+                                    <button type="submit" class="rounded-xl bg-[#ff7900] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#e56d00] transition cursor-pointer">
+                                        Simpan Pulang
+                                    </button>
+                                </div>
+                            </form>
+                        @empty
+                            <p class="py-3 text-center text-sm text-[#85868a]">Tidak ada absensi yang belum tercatat waktu pulangnya.</p>
+                        @endforelse
                     </div>
-                @elseif ($j->status === \App\Models\JadwalKerja::STATUS_ALPA && ! $j->absensi)
-                    {{-- Koreksi Alpa Menjadi Izin --}}
-                    <form method="POST" action="{{ route('admin.jadwal.koreksi-alpa', $j) }}" class="mt-2 flex flex-wrap gap-2">
+                </section>
+            </div>
+
+            {{-- Kolom Kanan (4/12): Buat Jadwal Kerja & Master Shift --}}
+            <aside class="lg:col-span-4 space-y-6">
+                {{-- Buat Jadwal Kerja --}}
+                <section class="koat-card p-6 border border-[#f5e7dc]">
+                    <h2 class="text-base font-extrabold text-[#4d3023] mb-4 border-b border-[#f0e2d6] pb-2.5">Buat Jadwal Kerja</h2>
+                    <form method="POST" action="{{ route('admin.jadwal.buat') }}" class="space-y-3.5 text-sm">
                         @csrf
-                        <select name="kategori" required class="rounded border px-2 py-1 text-xs">
-                            @foreach ($kategoriIzin as $kat)
-                                <option value="{{ $kat }}">{{ $kat }}</option>
-                            @endforeach
-                        </select>
-                        <input name="alasan" type="text" required minlength="5"
-                               placeholder="Alasan koreksi alpa (tanpa diagnosis kesehatan)"
-                               class="flex-1 rounded border px-2 py-1 text-xs">
-                        <button type="submit" class="rounded bg-amber-700 px-3 py-1 text-xs text-white">
-                            Koreksi Alpa &rarr; Izin
+                        <div>
+                            <label for="jadwal-karyawan" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Karyawan</label>
+                            <select id="jadwal-karyawan" name="karyawan_id" required
+                                    class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm font-medium text-[#4d3023]">
+                                <option value="">Pilih karyawan</option>
+                                @foreach ($karyawanTerjadwal as $k)
+                                    <option value="{{ $k->id }}">{{ $k->nama }} ({{ $k->jabatan?->nama }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="jadwal-shift" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Shift</label>
+                                <select id="jadwal-shift" name="shift_id" required
+                                        class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3 py-2.5 text-xs font-medium text-[#4d3023]">
+                                    @foreach ($daftarShift as $s)
+                                        <option value="{{ $s->id }}">{{ $s->nama }} ({{ substr($s->jam_mulai, 0, 5) }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label for="jadwal-tanggal" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Tanggal</label>
+                                <input id="jadwal-tanggal" name="tanggal" type="date" value="{{ now()->toDateString() }}" required
+                                       class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3 py-2.5 text-xs font-medium text-[#4d3023]">
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full rounded-2xl bg-[#ff7900] py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] hover:bg-[#e56d00] transition cursor-pointer">
+                            Tambah Jadwal
                         </button>
                     </form>
-                @endif
-            </article>
-        @empty
-            <p class="text-sm text-stone-600">Tidak ada jadwal pada rentang minggu ini.</p>
-        @endforelse
-    </section>
+                </section>
 
-    {{-- Bagian 4: Koreksi Absen Pulang (untuk absensi yang belum punya waktu_pulang) --}}
-    <section class="mt-6 rounded bg-white p-4 shadow">
-        <h2 class="mb-3 text-lg font-semibold">Koreksi Absen Pulang ({{ $absensiBelumPulang->count() }})</h2>
-        @forelse ($absensiBelumPulang as $a)
-            <form method="POST" action="{{ route('admin.jadwal.koreksi-pulang', $a) }}"
-                  class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded border p-3 text-sm">
-                @csrf
-                <div>
-                    <strong>{{ $a->karyawan?->nama }}</strong> &middot;
-                    Shift {{ $a->jadwalKerja?->shift?->nama }} &middot;
-                    Masuk: {{ $a->waktu_masuk?->format('Y-m-d H:i:s') }}
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <input name="waktu_pulang" type="datetime-local" required
-                           value="{{ now()->format('Y-m-d\TH:i') }}"
-                           class="rounded border px-2 py-1 text-xs">
-                    <input name="alasan" type="text" required minlength="5"
-                           placeholder="Alasan koreksi pulang (min. 5 huruf)"
-                           class="rounded border px-2 py-1 text-xs">
-                    <button type="submit" class="rounded bg-stone-900 px-3 py-1 text-xs text-white hover:bg-stone-700">
-                        Simpan Pulang
-                    </button>
-                </div>
-            </form>
-        @empty
-            <p class="text-sm text-stone-600">Tidak ada absensi yang belum tercatat waktu pulangnya.</p>
-        @endforelse
-    </section>
+                {{-- Data Master Shift --}}
+                <section class="koat-card p-6 border border-[#f5e7dc]">
+                    <h2 class="text-base font-extrabold text-[#4d3023] mb-4 border-b border-[#f0e2d6] pb-2.5">Master Shift</h2>
+
+                    <div class="space-y-2.5 mb-5">
+                        @foreach ($daftarShift as $s)
+                            <form method="POST" action="{{ route('admin.jadwal.shift.ubah', $s) }}" class="rounded-2xl border border-[#efe3da] bg-[#fff9f4]/70 p-3 space-y-2 text-xs">
+                                @csrf
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input name="nama" type="text" value="{{ $s->nama }}" required
+                                           class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 font-bold text-[#4d3023]">
+                                    <input name="toleransi_terlambat_menit" type="number" min="0" max="180" value="{{ $s->toleransi_terlambat_menit }}" required
+                                           title="Toleransi (menit)"
+                                           class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-right font-mono text-[#4d3023]">
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <input name="jam_mulai" type="text" value="{{ $s->jam_mulai }}" required title="Jam mulai (HH:MM:SS)"
+                                           class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2 py-1 font-mono text-[#4d3023]">
+                                    <input name="jam_selesai" type="text" value="{{ $s->jam_selesai }}" required title="Jam selesai (HH:MM:SS)"
+                                           class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2 py-1 font-mono text-[#4d3023]">
+                                    <button type="submit" class="ml-auto rounded-xl bg-[#4d3023] px-3 py-1 font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
+                                        Simpan
+                                    </button>
+                                </div>
+                            </form>
+                        @endforeach
+                    </div>
+
+                    <div class="border-t border-[#f0e2d6] pt-4">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#ff7900] mb-2.5">+ Tambah Shift Baru</h3>
+                        <form method="POST" action="{{ route('admin.jadwal.shift.simpan') }}" class="space-y-2 text-xs">
+                            @csrf
+                            <div class="grid grid-cols-2 gap-2">
+                                <input name="nama" type="text" placeholder="Nama shift" required
+                                       class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-[#4d3023]">
+                                <input name="toleransi_terlambat_menit" type="number" min="0" max="180" value="15" required
+                                       class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-[#4d3023]">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input name="jam_mulai" type="text" placeholder="08:00:00" required
+                                       class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 font-mono text-[#4d3023]">
+                                <input name="jam_selesai" type="text" placeholder="16:00:00" required
+                                       class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 font-mono text-[#4d3023]">
+                            </div>
+                            <button type="submit"
+                                    class="w-full rounded-xl bg-[#fde8d7] py-2 font-bold text-[#b84b0a] hover:bg-[#ff7900] hover:text-white transition cursor-pointer">
+                                Tambah Shift
+                            </button>
+                        </form>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </div>
 @endsection

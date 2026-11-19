@@ -300,19 +300,32 @@ class IzinPulangAwalServiceTest extends TestCase
         $this->assertSame(IzinPulangAwal::STATUS_MENUNGGU, $izin->fresh()->status);
     }
 
-    public function test_manajer_tidak_boleh_memutuskan_izinnya_sendiri(): void
+    public function test_manajer_tidak_bisa_mengajukan_dan_tidak_boleh_memutuskan_izinnya_sendiri(): void
     {
-        [$manajer, $jadwal] = $this->hadirHariIni('manajer');
-        $izin = $this->izin->ajukan($manajer, $jadwal, IzinPulangAwal::ALASAN_SAKIT);
+        [, $jadwal] = $this->hadirHariIni('barista');
+        $manajer = $this->buatKaryawan('manajer');
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::PERAN_TIDAK_SESUAI,
+            fn () => $this->izin->ajukan($manajer, $jadwal, IzinPulangAwal::ALASAN_SAKIT)
+        );
+
+        $izinManajer = IzinPulangAwal::create([
+            'karyawan_id' => $manajer->id,
+            'jadwal_kerja_id' => $jadwal->id,
+            'kategori_alasan' => IzinPulangAwal::ALASAN_SAKIT,
+            'status' => IzinPulangAwal::STATUS_MENUNGGU,
+            'retroaktif' => false,
+        ]);
 
         $this->harapkanAturanBisnis(
             AturanBisnisException::PERSETUJUAN_DIRI_SENDIRI,
-            fn () => $this->izin->setujui($manajer, $izin)
+            fn () => $this->izin->setujui($manajer, $izinManajer)
         );
 
-        // Admin boleh memutuskan izin milik manajer.
+        // Admin boleh memutuskan izin yang sudah ada.
         $admin = $this->buatKaryawan('admin');
-        $this->assertSame(IzinPulangAwal::STATUS_DISETUJUI, $this->izin->setujui($admin, $izin)->fresh()->status);
+        $this->assertSame(IzinPulangAwal::STATUS_DISETUJUI, $this->izin->setujui($admin, $izinManajer)->fresh()->status);
     }
 
     public function test_izin_yang_sudah_diputuskan_tidak_bisa_diputuskan_lagi(): void

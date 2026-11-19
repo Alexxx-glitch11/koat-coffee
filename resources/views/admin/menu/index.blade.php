@@ -3,131 +3,189 @@
 @section('judul', 'Kelola Data Menu')
 
 @section('isi')
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-            <h1 class="text-xl font-semibold">Kelola Data Induk Menu</h1>
-            <p class="text-sm text-stone-600">
-                Tambah menu baru, ubah nama/kategori/harga (bilangan bulat Rupiah), atur ketersediaan di layar kasir, atau hapus lunak menu.
-            </p>
+    <div class="space-y-5" x-data="{ cari: '' }">
+        {{-- Header Bar Atas Full-Width --}}
+        <div class="koat-card px-6 py-4 border border-[#f5e7dc] flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Kelola Menu</h1>
+                </div>
+                <p class="mt-0.5 pl-5 text-xs text-[#85868a]">
+                    Atur katalog produk, kategori, harga (bilangan bulat Rupiah), dan ketersediaan di layar kasir.
+                </p>
+            </div>
+            <span class="rounded-full bg-[#fff9f4] border border-[#f0e2d6] px-4 py-1.5 text-xs font-bold text-[#4d3023]">
+                Total: {{ $daftarMenu->count() }} menu
+            </span>
         </div>
-        <span class="rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold">
-            Total: {{ $daftarMenu->count() }} menu
-        </span>
+
+        {{-- 3 Kartu Ringkasan --}}
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div class="koat-card p-4 border border-[#f5e7dc] flex items-center gap-3.5">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#fde8d7] text-[#ff7900]">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                </span>
+                <div>
+                    <p class="text-[11px] font-bold text-[#85868a]">Total menu</p>
+                    <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarMenu->count() }}</p>
+                </div>
+            </div>
+
+            <div class="koat-card p-4 border border-[#f5e7dc] flex items-center gap-3.5">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </span>
+                <div>
+                    <p class="text-[11px] font-bold text-[#85868a]">Tersedia</p>
+                    <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarMenu->where('tersedia', true)->count() }}</p>
+                </div>
+            </div>
+
+            <div class="koat-card p-4 border border-[#f5e7dc] flex items-center gap-3.5">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </span>
+                <div>
+                    <p class="text-[11px] font-bold text-[#85868a]">Habis</p>
+                    <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarMenu->where('tersedia', false)->count() }}</p>
+                </div>
+            </div>
+        </div>
+
+        @if ($errors->any())
+            <div role="alert" class="rounded-2xl border border-red-300 bg-red-50 px-5 py-3.5 text-sm text-red-800">
+                <ul class="list-inside list-disc">
+                    @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div class="grid gap-6 lg:grid-cols-12 items-start">
+            {{-- Kolom Kiri (8/12): Daftar Menu --}}
+            <section class="lg:col-span-8 koat-card p-6 border border-[#f5e7dc]">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e2d6] pb-3">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-[#4d3023]">Daftar Menu</h2>
+                        <p class="text-xs text-[#85868a]">Kelola nama, harga, dan status menu.</p>
+                    </div>
+                    <input type="search" x-model="cari" placeholder="Cari nama atau kategori..."
+                           class="w-full sm:w-64 rounded-2xl border border-[#e5d8ce] bg-white px-4 py-1.5 text-xs sm:text-sm text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:outline-none">
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-[#f0e2d6] text-[11px] font-extrabold uppercase tracking-wider text-[#85868a]">
+                                <th class="px-3 py-2.5">Menu</th>
+                                <th class="px-3 py-2.5">Kategori</th>
+                                <th class="px-3 py-2.5">Harga</th>
+                                <th class="px-3 py-2.5">Status</th>
+                                <th class="px-3 py-2.5">Ubah Menu &amp; Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#f0e2d6]">
+                            @forelse ($daftarMenu as $m)
+                                <tr x-show="cari === '' || '{{ strtolower($m->nama.' '.$m->kategori) }}'.includes(cari.toLowerCase())"
+                                    class="hover:bg-[#fff9f4]/70 transition">
+                                    <td class="px-3 py-3 font-bold text-[#4d3023]">{{ $m->nama }}</td>
+                                    <td class="px-3 py-3">
+                                        <span class="rounded-full bg-[#fff9f4] border border-[#e5d8ce] px-2.5 py-0.5 text-xs font-bold text-[#4d3023]">
+                                            {{ $m->kategori }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-3 font-mono font-bold text-[#4d3023]">Rp {{ number_format((float) $m->harga, 0, ',', '.') }}</td>
+                                    <td class="px-3 py-3">
+                                        @if ($m->tersedia)
+                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">tersedia</span>
+                                        @else
+                                            <span class="rounded-full bg-stone-200 px-2.5 py-0.5 text-xs font-bold text-stone-700">tidak tersedia</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-3 space-y-2">
+                                        <form method="POST" action="{{ route('admin.menu.ubah', $m) }}" class="flex flex-wrap items-center gap-1.5 text-xs">
+                                            @csrf
+                                            <input name="kategori" type="text" maxlength="255" required value="{{ $m->kategori }}"
+                                                   aria-label="Kategori {{ $m->nama }}"
+                                                   class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 text-[#4d3023]">
+                                            <input name="nama" type="text" maxlength="255" required value="{{ $m->nama }}"
+                                                   aria-label="Nama {{ $m->nama }}"
+                                                   class="w-36 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 text-[#4d3023]">
+                                            <input name="harga" type="number" min="1" max="99999999" step="1" required value="{{ (int) round((float) $m->harga) }}"
+                                                   aria-label="Harga {{ $m->nama }}"
+                                                   class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 font-mono text-[#4d3023]">
+                                            <button type="submit" class="rounded-xl bg-[#4d3023] px-3 py-1 font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
+                                                Simpan
+                                            </button>
+                                        </form>
+
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <form method="POST" action="{{ route('admin.menu.tersedia', $m) }}" class="inline">
+                                                @csrf
+                                                <input type="hidden" name="tersedia" value="{{ $m->tersedia ? '0' : '1' }}">
+                                                <button type="submit" class="rounded-xl {{ $m->tersedia ? 'bg-amber-700 hover:bg-amber-600' : 'bg-emerald-700 hover:bg-emerald-600' }} px-3 py-1 text-xs font-bold text-white transition cursor-pointer">
+                                                    {{ $m->tersedia ? 'Tandai Habis' : 'Tandai Tersedia' }}
+                                                </button>
+                                            </form>
+
+                                            <form method="POST" action="{{ route('admin.menu.hapus', $m) }}" class="inline">
+                                                @csrf
+                                                <button type="submit"
+                                                        onclick="return confirm('Hapus menu ini?')"
+                                                        class="rounded-xl bg-red-700 px-3 py-1 text-xs font-bold text-white hover:bg-red-600 transition cursor-pointer">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-3 py-6 text-center text-sm text-[#85868a]">Belum ada data menu.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {{-- Kolom Kanan (4/12): Tambah Menu Baru --}}
+            <aside class="lg:col-span-4 koat-card p-6 border border-[#f5e7dc]">
+                <h2 class="text-base font-extrabold text-[#4d3023] mb-1">+ Tambah Menu Baru</h2>
+                <p class="text-xs text-[#85868a] mb-4 border-b border-[#f0e2d6] pb-3">Tambahkan produk ke daftar kasir.</p>
+
+                <form method="POST" action="{{ route('admin.menu.buat') }}" class="space-y-3.5 text-sm">
+                    @csrf
+                    <div>
+                        <label for="buat-menu-nama" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Nama Menu</label>
+                        <input id="buat-menu-nama" name="nama" type="text" maxlength="255" required value="{{ old('nama') }}"
+                               placeholder="Contoh: Kopi Susu Gula Aren"
+                               class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
+                    </div>
+                    <div>
+                        <label for="buat-menu-kategori" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Kategori</label>
+                        <input id="buat-menu-kategori" name="kategori" type="text" maxlength="255" required value="{{ old('kategori') }}"
+                               placeholder="Contoh: Kopi"
+                               class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
+                    </div>
+                    <div>
+                        <label for="buat-menu-harga" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Harga (Rp, bilangan bulat)</label>
+                        <input id="buat-menu-harga" name="harga" type="number" min="1" max="99999999" step="1" inputmode="numeric" required value="{{ old('harga') }}"
+                               placeholder="18000"
+                               class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
+                    </div>
+                    <button type="submit"
+                            class="w-full rounded-2xl bg-[#ff7900] py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] hover:bg-[#e56d00] transition cursor-pointer">
+                        Tambah Menu
+                    </button>
+                </form>
+            </aside>
+        </div>
     </div>
-
-    @if ($errors->any())
-        <div role="alert" class="mb-4 rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <ul class="list-inside list-disc">
-                @foreach ($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach
-            </ul>
-        </div>
-    @endif
-
-    {{-- Formulir Buat Menu Baru --}}
-    <section class="mb-6 rounded bg-white p-4 shadow">
-        <h2 class="mb-3 text-lg font-semibold">Tambah Menu Baru</h2>
-        <form method="POST" action="{{ route('admin.menu.buat') }}" class="grid gap-3 sm:grid-cols-4 text-sm">
-            @csrf
-            <div>
-                <label for="buat-menu-nama" class="block text-xs font-medium text-stone-700">Nama Menu</label>
-                <input id="buat-menu-nama" name="nama" type="text" maxlength="255" required value="{{ old('nama') }}"
-                       placeholder="Contoh: Kopi Susu Gula Aren"
-                       class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-            </div>
-            <div>
-                <label for="buat-menu-kategori" class="block text-xs font-medium text-stone-700">Kategori</label>
-                <input id="buat-menu-kategori" name="kategori" type="text" maxlength="255" required value="{{ old('kategori') }}"
-                       placeholder="Contoh: Kopi"
-                       class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-            </div>
-            <div>
-                <label for="buat-menu-harga" class="block text-xs font-medium text-stone-700">Harga (Rp, bilangan bulat)</label>
-                <input id="buat-menu-harga" name="harga" type="number" min="1" max="99999999" step="1" inputmode="numeric" required value="{{ old('harga') }}"
-                       placeholder="18000"
-                       class="mt-1 w-full rounded border border-stone-300 px-3 py-2 text-sm">
-            </div>
-            <div class="flex items-end">
-                <button type="submit" class="w-full rounded bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700">
-                    Tambah Menu
-                </button>
-            </div>
-        </form>
-    </section>
-
-    {{-- Tabel Daftar Menu & Tindakan --}}
-    <section class="rounded bg-white p-4 shadow">
-        <h2 class="mb-3 text-lg font-semibold">Daftar Menu</h2>
-
-        <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left text-sm">
-                <thead>
-                    <tr class="border-b border-stone-200 bg-stone-50 text-xs uppercase text-stone-600">
-                        <th class="px-3 py-2">Kategori</th>
-                        <th class="px-3 py-2">Nama Menu</th>
-                        <th class="px-3 py-2">Harga</th>
-                        <th class="px-3 py-2">Status Tersedia</th>
-                        <th class="px-3 py-2">Ubah Menu</th>
-                        <th class="px-3 py-2">Tindakan</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-stone-200">
-                    @forelse ($daftarMenu as $m)
-                        <tr>
-                            <td class="px-3 py-2">{{ $m->kategori }}</td>
-                            <td class="px-3 py-2 font-medium">{{ $m->nama }}</td>
-                            <td class="px-3 py-2 font-mono">Rp {{ number_format((float) $m->harga, 0, ',', '.') }}</td>
-                            <td class="px-3 py-2">
-                                @if ($m->tersedia)
-                                    <span class="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">tersedia</span>
-                                @else
-                                    <span class="rounded bg-stone-200 px-2 py-0.5 text-xs font-bold text-stone-700">tidak tersedia</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-2">
-                                <form method="POST" action="{{ route('admin.menu.ubah', $m) }}" class="flex flex-wrap items-center gap-1 text-xs">
-                                    @csrf
-                                    <input name="kategori" type="text" maxlength="255" required value="{{ $m->kategori }}"
-                                           aria-label="Kategori {{ $m->nama }}"
-                                           class="w-28 rounded border px-2 py-1">
-                                    <input name="nama" type="text" maxlength="255" required value="{{ $m->nama }}"
-                                           aria-label="Nama {{ $m->nama }}"
-                                           class="w-40 rounded border px-2 py-1">
-                                    <input name="harga" type="number" min="1" max="99999999" step="1" required value="{{ (int) round((float) $m->harga) }}"
-                                           aria-label="Harga {{ $m->nama }}"
-                                           class="w-24 rounded border px-2 py-1 font-mono">
-                                    <button type="submit" class="rounded bg-stone-800 px-2 py-1 text-white hover:bg-stone-700">
-                                        Simpan
-                                    </button>
-                                </form>
-                            </td>
-                            <td class="px-3 py-2">
-                                <div class="flex flex-wrap items-center gap-1">
-                                    <form method="POST" action="{{ route('admin.menu.tersedia', $m) }}" class="inline">
-                                        @csrf
-                                        <input type="hidden" name="tersedia" value="{{ $m->tersedia ? '0' : '1' }}">
-                                        <button type="submit" class="rounded {{ $m->tersedia ? 'bg-amber-700 hover:bg-amber-600' : 'bg-emerald-700 hover:bg-emerald-600' }} px-2 py-1 text-xs text-white">
-                                            {{ $m->tersedia ? 'Tandai Habis' : 'Tandai Tersedia' }}
-                                        </button>
-                                    </form>
-
-                                    <form method="POST" action="{{ route('admin.menu.hapus', $m) }}" class="inline">
-                                        @csrf
-                                        <button type="submit"
-                                                onclick="return confirm('Hapus menu ini?')"
-                                                class="rounded bg-red-700 px-2 py-1 text-xs text-white hover:bg-red-600">
-                                            Hapus
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-3 py-4 text-center text-sm text-stone-600">Belum ada data menu.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
 @endsection
