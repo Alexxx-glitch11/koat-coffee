@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'Masuk Staf')
+@section('judul', __('Masuk Staf'))
 @section('full_canvas', true)
 
 @section('isi')
@@ -53,10 +53,10 @@
                          class="h-14 sm:h-16 w-auto object-contain" />
 
                     <h1 class="mt-2.5 text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#4b2716] leading-tight">
-                        Welcome Back!
+                        {{ __('Selamat Datang Kembali!') }}
                     </h1>
                     <p class="mt-1 text-xs sm:text-sm font-normal text-[#85888c]">
-                        Login to continue your KOAT experience
+                        {{ __('Masuk untuk melanjutkan pengalaman KOAT Anda') }}
                     </p>
                 </div>
 
@@ -71,7 +71,7 @@
 
                     {{-- Input Email --}}
                     <div>
-                        <label for="email" class="sr-only">Email</label>
+                        <label for="email" class="sr-only">{{ __('Email') }}</label>
                         <div class="relative flex items-center">
                             <span class="pointer-events-none absolute left-4 text-[#85888c]">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,7 +86,7 @@
                                    spellcheck="false"
                                    required
                                    autofocus
-                                   placeholder="Email (contoh: nama@koat.test)"
+                                   placeholder="{{ __('Email (contoh: nama@koat.test)') }}"
                                    class="w-full rounded-[33px] border-[1.5px] border-[#dddddc] bg-white py-2.5 pl-11 pr-4 text-sm font-medium text-[#4b2716] placeholder-[#85888c] transition focus:border-[#ff7900] focus:outline-none focus:ring-2 focus:ring-[#ff7900]/20" />
                         </div>
                         @error('email')
@@ -96,7 +96,7 @@
 
                     {{-- Input Password + Toggle Lihat Sandi --}}
                     <div>
-                        <label for="password" class="sr-only">Kata sandi</label>
+                        <label for="password" class="sr-only">{{ __('Kata sandi') }}</label>
                         <div class="relative flex items-center">
                             <span class="pointer-events-none absolute left-4 text-[#85888c]">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,11 +108,11 @@
                                    :type="tampilSandi ? 'text' : 'password'"
                                    autocomplete="current-password"
                                    required
-                                   placeholder="Password"
+                                   placeholder="{{ __('Kata sandi') }}"
                                    class="w-full rounded-[33px] border-[1.5px] border-[#dddddc] bg-white py-2.5 pl-11 pr-11 text-sm font-medium text-[#4b2716] placeholder-[#85888c] transition focus:border-[#ff7900] focus:outline-none focus:ring-2 focus:ring-[#ff7900]/20" />
                             <button type="button"
                                     @click="tampilSandi = !tampilSandi"
-                                    :aria-label="tampilSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                                    :aria-label="tampilSandi ? '{{ __('Sembunyikan kata sandi') }}' : '{{ __('Tampilkan kata sandi') }}'"
                                     class="absolute right-3.5 rounded-full p-1 text-[#85888c] hover:bg-[#fff0e6] hover:text-[#ff7900] transition">
                                 <svg x-show="!tampilSandi" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
@@ -132,7 +132,7 @@
                     <div class="pt-1">
                         <button type="submit"
                                 class="w-full rounded-[33px] bg-[#ff7900] py-2.5 text-sm sm:text-base font-bold text-white shadow-[0_6px_18px_rgba(255,121,0,0.3)] transition hover:bg-[#e56d00] focus:outline-none focus:ring-2 focus:ring-[#ff7900]/50 cursor-pointer">
-                            Login
+                            {{ __('Masuk') }}
                         </button>
                     </div>
                 </form>
@@ -141,31 +141,31 @@
                 <div class="mt-4">
                     <div class="flex items-center gap-3">
                         <div class="h-px flex-1 bg-[#d5d3d3]"></div>
-                        <span class="text-[11px] font-medium text-[#85888c]">atau akses layar kiosk</span>
+                        <span class="text-[11px] font-medium text-[#85888c]">{{ __('atau akses layar kiosk') }}</span>
                         <div class="h-px flex-1 bg-[#d5d3d3]"></div>
                     </div>
 
                     <div class="mt-2.5 grid grid-cols-2 gap-2 text-xs font-semibold">
                         <a href="{{ route('antrean.index') }}"
                            class="flex items-center justify-center gap-1.5 rounded-full border border-[#e8dcd3] bg-white px-3 py-1.5 text-[#4b2716] transition hover:border-[#ff7900] hover:bg-[#fff0e6] hover:text-[#ff7900]">
-                            <span>Antrean Bar</span>
+                            <span>{{ __('Antrean Bar') }}</span>
                         </a>
                         <a href="{{ route('absen.index') }}"
                            class="flex items-center justify-center gap-1.5 rounded-full border border-[#e8dcd3] bg-white px-3 py-1.5 text-[#4b2716] transition hover:border-[#ff7900] hover:bg-[#fff0e6] hover:text-[#ff7900]">
-                            <span>Absen Kiosk</span>
+                            <span>{{ __('Absen Kiosk') }}</span>
                         </a>
                         <a href="{{ route('izin.index') }}"
                            class="flex items-center justify-center gap-1.5 rounded-full border border-[#e8dcd3] bg-white px-3 py-1.5 text-[#4b2716] transition hover:border-[#ff7900] hover:bg-[#fff0e6] hover:text-[#ff7900]">
-                            <span>Izin Pulang Awal</span>
+                            <span>{{ __('Izin Pulang Awal') }}</span>
                         </a>
                         <a href="{{ route('sejawat.index') }}"
                            class="flex items-center justify-center gap-1.5 rounded-full border border-[#e8dcd3] bg-white px-3 py-1.5 text-[#4b2716] transition hover:border-[#ff7900] hover:bg-[#fff0e6] hover:text-[#ff7900]">
-                            <span>Penilaian Sejawat</span>
+                            <span>{{ __('Penilaian Sejawat') }}</span>
                         </a>
                     </div>
 
                     <p class="mt-2.5 text-center text-[10px] leading-relaxed text-[#85888c]">
-                        Untuk admin, manajer, dan kasir. Absen, antrean, izin, dan penilaian rekan memakai nama dan PIN.
+                        {{ __('Untuk admin, manajer, dan kasir. Absen, antrean, izin, dan penilaian rekan memakai nama dan PIN.') }}
                     </p>
                 </div>
             </div>

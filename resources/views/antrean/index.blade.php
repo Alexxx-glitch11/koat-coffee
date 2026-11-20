@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'Antrean Bar')
+@section('judul', __('Antrean Bar'))
 
 @section('isi')
     {{--
@@ -22,15 +22,15 @@
             <div>
                 <div class="flex items-center gap-2.5">
                     <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900] animate-pulse"></span>
-                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Antrean Bar (Kiosk)</h1>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">{{ __('Antrean Bar (Kiosk)') }}</h1>
                 </div>
                 <p class="mt-0.5 pl-5 text-xs text-[#85868a]">
-                    Antrean diurutkan FIFO (pesanan terlama di depan). Penyegaran otomatis tiap {{ $pollingDetik }} detik.
+                    {{ __('Antrean diurutkan FIFO (pesanan terlama di depan). Penyegaran otomatis tiap :detik detik.', ['detik' => $pollingDetik]) }}
                 </p>
             </div>
             <a href="{{ route('antrean.index') }}"
                class="rounded-2xl border border-[#e5d8ce] bg-[#fff9f4] px-4 py-2 text-xs font-bold text-[#4d3023] hover:border-[#ff7900] hover:text-[#ff7900] transition">
-                Segarkan Sekarang
+                {{ __('Segarkan Sekarang') }}
             </a>
         </div>
 
@@ -46,22 +46,22 @@
             {{-- Kolom 1: Panel Ambil Pesanan Berikutnya (PIN Kiosk) --}}
             <section class="koat-card p-6 border border-[#f5e7dc]">
                 <div class="mb-4 border-b border-[#f0e2d6] pb-3">
-                    <h2 class="text-lg font-extrabold tracking-tight text-[#ff7900]">Ambil Pesanan</h2>
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#ff7900]">{{ __('Ambil Pesanan') }}</h2>
                     <p class="text-xs text-[#85868a]">
-                        Hanya barista yang sudah absen masuk dan tidak sedang memegang pesanan yang dapat mengambil giliran.
+                        {{ __('Hanya barista yang sudah absen masuk dan tidak sedang memegang pesanan yang dapat mengambil giliran.') }}
                     </p>
                 </div>
 
                 @if ($antreanFifo->isEmpty())
                     <div class="rounded-2xl bg-[#fff9f4] border border-[#efe3da] p-6 text-center text-sm text-[#85868a]">
-                        Tidak ada antrean pesanan saat ini.
+                        {{ __('Tidak ada antrean pesanan saat ini.') }}
                     </div>
                 @elseif ($baristaSiap->isEmpty())
                     <div class="rounded-2xl bg-[#fde8d7]/60 border border-[#f5d5bb] p-4 text-xs text-[#b84b0a] leading-relaxed">
-                        Belum ada barista yang siap mengambil pesanan (pastikan sudah absen masuk dan tidak sedang mengerjakan pesanan lain).
+                        {{ __('Belum ada barista yang siap mengambil pesanan (pastikan sudah absen masuk dan tidak sedang mengerjakan pesanan lain).') }}
                     </div>
                 @else
-                    <x-kiosk-pin :karyawan="$baristaSiap" :aksi="route('antrean.klaim')" tombol="Ambil Pesanan Terdepan" />
+                    <x-kiosk-pin :karyawan="$baristaSiap" :aksi="route('antrean.klaim')" :tombol="__('Ambil Pesanan Terdepan')" />
                 @endif
             </section>
 
@@ -69,7 +69,7 @@
             <section class="koat-card p-6 border border-[#f5e7dc]">
                 <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
                     <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">
-                        Antrean Menunggu
+                        {{ __('Antrean Menunggu') }}
                     </h2>
                     <span class="rounded-full bg-[#fde8d7] text-[#b84b0a] px-3 py-0.5 text-xs font-mono font-extrabold">
                         {{ $antreanFifo->count() }}
@@ -92,7 +92,7 @@
                             </header>
 
                             @if ($p->nomor_meja)
-                                <p class="mt-1.5 text-xs font-bold text-[#4d3023]">Meja {{ $p->nomor_meja }}</p>
+                                <p class="mt-1.5 text-xs font-bold text-[#4d3023]">{{ __('Meja') }} {{ $p->nomor_meja }}</p>
                             @endif
 
                             @if ($p->remake_at)
@@ -113,7 +113,7 @@
                             </ul>
                         </article>
                     @empty
-                        <p class="text-center text-sm text-[#85868a] py-8">Antrean kosong.</p>
+                        <p class="text-center text-sm text-[#85868a] py-8">{{ __('Antrean kosong.') }}</p>
                     @endforelse
                 </div>
             </section>
@@ -121,7 +121,7 @@
             {{-- Kolom 3: Sedang Dikerjakan --}}
             <section class="koat-card p-6 border border-[#f5e7dc]">
                 <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
-                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Sedang Dikerjakan</h2>
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">{{ __('Sedang Dikerjakan') }}</h2>
                     <span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-0.5 text-xs font-mono font-extrabold">
                         {{ $sedangDikerjakan->count() }}
                     </span>
@@ -132,15 +132,15 @@
                         <article class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
                             <header class="flex items-center justify-between">
                                 <strong class="font-mono text-sm font-extrabold text-[#4d3023]">{{ $p->pesanan?->kode }}</strong>
-                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">Proses</span>
+                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">{{ __('Proses') }}</span>
                             </header>
 
                             <p class="mt-1 text-xs text-[#85868a]">
-                                Barista: <strong class="text-[#4d3023]">{{ $p->barista?->nama }}</strong> &middot; Mulai {{ $p->waktu_mulai?->format('H:i:s') }}
+                                {{ __('Barista:') }} <strong class="text-[#4d3023]">{{ $p->barista?->nama }}</strong> &middot; {{ __('Mulai') }} {{ $p->waktu_mulai?->format('H:i:s') }}
                             </p>
 
                             @if ($p->pesanan?->nomor_meja)
-                                <p class="text-xs font-bold text-[#4d3023]">Meja {{ $p->pesanan->nomor_meja }}</p>
+                                <p class="text-xs font-bold text-[#4d3023]">{{ __('Meja') }} {{ $p->pesanan->nomor_meja }}</p>
                             @endif
 
                             <ul class="mt-2 text-xs text-[#4d3023]">
@@ -159,12 +159,12 @@
                                     <button type="button"
                                             x-on:click="modePin = (modePin === 'selesai' ? null : 'selesai')"
                                             class="flex-1 rounded-2xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 cursor-pointer">
-                                        Selesai Pengerjaan &check;
+                                        {{ __('Selesai Pengerjaan') }} &check;
                                     </button>
                                     <button type="button"
                                             x-on:click="modePin = (modePin === 'lepas' ? null : 'lepas')"
                                             class="rounded-2xl bg-[#ff7900] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#e56d00] cursor-pointer">
-                                        Lepas
+                                        {{ __('Lepas') }}
                                     </button>
                                 </div>
 
@@ -173,7 +173,7 @@
                                     <x-kiosk-pin :karyawan="$daftarBaristaPengerjaan"
                                                  :terpilihId="$p->barista_id"
                                                  :aksi="route('antrean.selesai', $p)"
-                                                 tombol="Konfirmasi Selesai" />
+                                                 :tombol="__('Konfirmasi Selesai')" />
                                 </div>
 
                                 {{-- Panel Lepas dengan komponen PIN Kiosk yang sama dengan Klaim (F-31) --}}
@@ -181,10 +181,10 @@
                                     <x-kiosk-pin :karyawan="$daftarBaristaPengerjaan"
                                                  :terpilihId="$p->barista_id"
                                                  :aksi="route('antrean.lepas', $p)"
-                                                 tombol="Konfirmasi Lepas">
-                                        <label class="block text-xs font-bold uppercase tracking-wider text-[#85868a] mb-1">Alasan Lepas</label>
+                                                 :tombol="__('Konfirmasi Lepas')">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Alasan Lepas') }}</label>
                                         <input name="alasan" type="text" required minlength="5" maxlength="500"
-                                               placeholder="Alasan lepas (min. 5 huruf)"
+                                               placeholder="{{ __('Alasan lepas (min. 5 huruf)') }}"
                                                class="w-full rounded-2xl border border-[#e5d8ce] bg-[#fff9f4] px-3.5 py-2 text-xs text-[#4d3023] focus:border-[#ff820c] focus:bg-white focus:outline-none">
                                     </x-kiosk-pin>
 
@@ -192,10 +192,10 @@
                                         <form method="POST" action="{{ route('antrean.lepas', $p) }}" class="border-t border-[#f0e2d6] pt-2.5 flex gap-1.5">
                                             @csrf
                                             <input name="alasan" type="text" required minlength="5" maxlength="500"
-                                                   placeholder="Alasan lepas penyelia (min. 5 huruf)"
+                                                   placeholder="{{ __('Alasan lepas penyelia (min. 5 huruf)') }}"
                                                    class="flex-1 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1.5 text-xs text-[#4d3023]">
                                             <button type="submit" class="rounded-xl bg-[#4d3023] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
-                                                Lepas (Penyelia)
+                                                {{ __('Lepas (Penyelia)') }}
                                             </button>
                                         </form>
                                     @endif
@@ -203,7 +203,7 @@
                             </div>
                         </article>
                     @empty
-                        <p class="text-center text-sm text-[#85868a] py-8">Belum ada pesanan yang sedang diproses.</p>
+                        <p class="text-center text-sm text-[#85868a] py-8">{{ __('Belum ada pesanan yang sedang diproses.') }}</p>
                     @endforelse
                 </div>
             </section>

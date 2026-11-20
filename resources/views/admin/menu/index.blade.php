@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'Kelola Data Menu')
+@section('judul', __('Kelola Data Menu'))
 
 @section('isi')
     <div class="space-y-5" x-data="{ cari: '' }">
@@ -9,14 +9,14 @@
             <div>
                 <div class="flex items-center gap-2.5">
                     <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
-                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Kelola Menu</h1>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">{{ __('Kelola Menu') }}</h1>
                 </div>
                 <p class="mt-0.5 pl-5 text-xs text-[#85868a]">
-                    Atur katalog produk, kategori, harga (bilangan bulat Rupiah), dan ketersediaan di layar kasir.
+                    {{ __('Atur katalog produk, kategori, harga (bilangan bulat Rupiah), dan ketersediaan di layar kasir.') }}
                 </p>
             </div>
             <span class="rounded-full bg-[#fff9f4] border border-[#f0e2d6] px-4 py-1.5 text-xs font-bold text-[#4d3023]">
-                Total: {{ $daftarMenu->count() }} menu
+                {{ __('Total: :jumlah menu', ['jumlah' => $daftarMenu->count()]) }}
             </span>
         </div>
 
@@ -29,7 +29,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-[11px] font-bold text-[#85868a]">Total menu</p>
+                    <p class="text-[11px] font-bold text-[#85868a]">{{ __('Total menu') }}</p>
                     <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarMenu->count() }}</p>
                 </div>
             </div>
@@ -41,7 +41,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-[11px] font-bold text-[#85868a]">Tersedia</p>
+                    <p class="text-[11px] font-bold text-[#85868a]">{{ __('Tersedia') }}</p>
                     <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarMenu->where('tersedia', true)->count() }}</p>
                 </div>
             </div>
@@ -53,7 +53,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-[11px] font-bold text-[#85868a]">Habis</p>
+                    <p class="text-[11px] font-bold text-[#85868a]">{{ __('Habis') }}</p>
                     <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarMenu->where('tersedia', false)->count() }}</p>
                 </div>
             </div>
@@ -72,10 +72,10 @@
             <section class="lg:col-span-8 koat-card p-6 border border-[#f5e7dc]">
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e2d6] pb-3">
                     <div>
-                        <h2 class="text-lg font-extrabold text-[#4d3023]">Daftar Menu</h2>
-                        <p class="text-xs text-[#85868a]">Kelola nama, harga, dan status menu.</p>
+                        <h2 class="text-lg font-extrabold text-[#4d3023]">{{ __('Daftar Menu') }}</h2>
+                        <p class="text-xs text-[#85868a]">{{ __('Kelola nama, harga, dan status menu.') }}</p>
                     </div>
-                    <input type="search" x-model="cari" placeholder="Cari nama atau kategori..."
+                    <input type="search" x-model="cari" placeholder="{{ __('Cari nama atau kategori...') }}"
                            class="w-full sm:w-64 rounded-2xl border border-[#e5d8ce] bg-white px-4 py-1.5 text-xs sm:text-sm text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:outline-none">
                 </div>
 
@@ -83,11 +83,11 @@
                     <table class="w-full border-collapse text-left text-sm">
                         <thead>
                             <tr class="border-b border-[#f0e2d6] text-[11px] font-extrabold uppercase tracking-wider text-[#85868a]">
-                                <th class="px-3 py-2.5">Menu</th>
-                                <th class="px-3 py-2.5">Kategori</th>
-                                <th class="px-3 py-2.5">Harga</th>
-                                <th class="px-3 py-2.5">Status</th>
-                                <th class="px-3 py-2.5">Ubah Menu &amp; Aksi</th>
+                                <th class="px-3 py-2.5">{{ __('Menu') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Kategori') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Harga') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Status') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Ubah Menu & Aksi') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#f0e2d6]">
@@ -103,25 +103,25 @@
                                     <td class="px-3 py-3 font-mono font-bold text-[#4d3023]">Rp {{ number_format((float) $m->harga, 0, ',', '.') }}</td>
                                     <td class="px-3 py-3">
                                         @if ($m->tersedia)
-                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">tersedia</span>
+                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">{{ __('tersedia') }}</span>
                                         @else
-                                            <span class="rounded-full bg-stone-200 px-2.5 py-0.5 text-xs font-bold text-stone-700">tidak tersedia</span>
+                                            <span class="rounded-full bg-stone-200 px-2.5 py-0.5 text-xs font-bold text-stone-700">{{ __('tidak tersedia') }}</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3 space-y-2">
                                         <form method="POST" action="{{ route('admin.menu.ubah', $m) }}" class="flex flex-wrap items-center gap-1.5 text-xs">
                                             @csrf
                                             <input name="kategori" type="text" maxlength="255" required value="{{ $m->kategori }}"
-                                                   aria-label="Kategori {{ $m->nama }}"
+                                                   aria-label="{{ __('Kategori :nama', ['nama' => $m->nama]) }}"
                                                    class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 text-[#4d3023]">
                                             <input name="nama" type="text" maxlength="255" required value="{{ $m->nama }}"
-                                                   aria-label="Nama {{ $m->nama }}"
+                                                   aria-label="{{ __('Nama :nama', ['nama' => $m->nama]) }}"
                                                    class="w-36 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 text-[#4d3023]">
                                             <input name="harga" type="number" min="1" max="99999999" step="1" required value="{{ (int) round((float) $m->harga) }}"
-                                                   aria-label="Harga {{ $m->nama }}"
+                                                   aria-label="{{ __('Harga :nama', ['nama' => $m->nama]) }}"
                                                    class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 font-mono text-[#4d3023]">
                                             <button type="submit" class="rounded-xl bg-[#4d3023] px-3 py-1 font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
-                                                Simpan
+                                                {{ __('Simpan') }}
                                             </button>
                                         </form>
 
@@ -130,16 +130,16 @@
                                                 @csrf
                                                 <input type="hidden" name="tersedia" value="{{ $m->tersedia ? '0' : '1' }}">
                                                 <button type="submit" class="rounded-xl {{ $m->tersedia ? 'bg-amber-700 hover:bg-amber-600' : 'bg-emerald-700 hover:bg-emerald-600' }} px-3 py-1 text-xs font-bold text-white transition cursor-pointer">
-                                                    {{ $m->tersedia ? 'Tandai Habis' : 'Tandai Tersedia' }}
+                                                    {{ $m->tersedia ? __('Tandai Habis') : __('Tandai Tersedia') }}
                                                 </button>
                                             </form>
 
                                             <form method="POST" action="{{ route('admin.menu.hapus', $m) }}" class="inline">
                                                 @csrf
                                                 <button type="submit"
-                                                        onclick="return confirm('Hapus menu ini?')"
+                                                        onclick="return confirm(@js(__('Hapus menu ini?')))"
                                                         class="rounded-xl bg-red-700 px-3 py-1 text-xs font-bold text-white hover:bg-red-600 transition cursor-pointer">
-                                                    Hapus
+                                                    {{ __('Hapus') }}
                                                 </button>
                                             </form>
                                         </div>
@@ -147,7 +147,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-3 py-6 text-center text-sm text-[#85868a]">Belum ada data menu.</td>
+                                    <td colspan="5" class="px-3 py-6 text-center text-sm text-[#85868a]">{{ __('Belum ada data menu.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -157,32 +157,32 @@
 
             {{-- Kolom Kanan (4/12): Tambah Menu Baru --}}
             <aside class="lg:col-span-4 koat-card p-6 border border-[#f5e7dc]">
-                <h2 class="text-base font-extrabold text-[#4d3023] mb-1">+ Tambah Menu Baru</h2>
-                <p class="text-xs text-[#85868a] mb-4 border-b border-[#f0e2d6] pb-3">Tambahkan produk ke daftar kasir.</p>
+                <h2 class="text-base font-extrabold text-[#4d3023] mb-1">{{ __('+ Tambah Menu Baru') }}</h2>
+                <p class="text-xs text-[#85868a] mb-4 border-b border-[#f0e2d6] pb-3">{{ __('Tambahkan produk ke daftar kasir.') }}</p>
 
                 <form method="POST" action="{{ route('admin.menu.buat') }}" class="space-y-3.5 text-sm">
                     @csrf
                     <div>
-                        <label for="buat-menu-nama" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Nama Menu</label>
+                        <label for="buat-menu-nama" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Nama Menu') }}</label>
                         <input id="buat-menu-nama" name="nama" type="text" maxlength="255" required value="{{ old('nama') }}"
-                               placeholder="Contoh: Kopi Susu Gula Aren"
+                               placeholder="{{ __('Contoh: Kopi Susu Gula Aren') }}"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
                     </div>
                     <div>
-                        <label for="buat-menu-kategori" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Kategori</label>
+                        <label for="buat-menu-kategori" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Kategori') }}</label>
                         <input id="buat-menu-kategori" name="kategori" type="text" maxlength="255" required value="{{ old('kategori') }}"
-                               placeholder="Contoh: Kopi"
+                               placeholder="{{ __('Contoh: Kopi') }}"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
                     </div>
                     <div>
-                        <label for="buat-menu-harga" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Harga (Rp, bilangan bulat)</label>
+                        <label for="buat-menu-harga" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Harga (Rp, bilangan bulat)') }}</label>
                         <input id="buat-menu-harga" name="harga" type="number" min="1" max="99999999" step="1" inputmode="numeric" required value="{{ old('harga') }}"
                                placeholder="18000"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
                     </div>
                     <button type="submit"
                             class="w-full rounded-2xl bg-[#ff7900] py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] hover:bg-[#e56d00] transition cursor-pointer">
-                        Tambah Menu
+                        {{ __('Tambah Menu') }}
                     </button>
                 </form>
             </aside>

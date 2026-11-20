@@ -18,6 +18,36 @@
     --color-koat-muted: #85868a;
 }
 
+:root {
+    color-scheme: light dark;
+    accent-color: #ff820c;
+    --koat-scrollbar-track: light-dark(#f6ebe2, #1f1714);
+    --koat-scrollbar-thumb: light-dark(#c7b4a6, #6b5347);
+    scrollbar-color: var(--koat-scrollbar-thumb) var(--koat-scrollbar-track);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+}
+
+@supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+        background: var(--koat-scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb {
+        background: var(--koat-scrollbar-thumb);
+        border-radius: 9999px;
+    }
+}
+
 @layer utilities {
     .font-handwriting {
         font-family: 'Caveat Brush', cursive;
@@ -26,5 +56,173 @@
         background-color: #fffcfa;
         border-radius: 24px;
         box-shadow: 0 6px 20px rgba(239, 217, 202, 0.45);
+    }
+}
+
+/* Ikon toggle tema mengikuti status meta color-scheme tanpa bergantung class JS */
+.koat-icon-sun {
+    display: inline-flex;
+}
+.koat-icon-moon {
+    display: none;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .koat-icon-sun {
+    display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .koat-icon-moon {
+    display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .koat-icon-sun {
+        display: none;
+    }
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .koat-icon-moon {
+        display: inline-flex;
+    }
+}
+
+/* Tema gelap KOAT Coffee: aktif saat override dark atau saat OS dark dan tidak dipaksa light */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) body,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fff0e6\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fff0e3\] {
+    background-color: #181210 !important;
+    color: #f5ece6 !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .koat-card,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fffcf9\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fffdfb\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fffcfa\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fbfbfb\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-white {
+    background-color: #241b18 !important;
+    color: #f5ece6 !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) img[src*="login-waves-bg.svg"] {
+    opacity: 0.14 !important;
+    filter: brightness(0.65) !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fff9f4\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fff9f5\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fff9f4\]\/60,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fff9f4\]\/70,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fffcf9\]\/90 {
+    background-color: #2e231f !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-\[\#fde8d7\] {
+    background-color: #3f281b !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#4d3023\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#4b2716\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#2f2d2c\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#373432\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#343233\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#b84b0a\] {
+    color: #f5ece6 !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#85868a\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#85888c\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#777a80\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-\[\#5f5f62\] {
+    color: #bfb3aa !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-\[\#f5e7dc\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-\[\#efe3da\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-\[\#e5d8ce\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-\[\#f0e2d6\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-\[\#f3e8df\],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .divide-\[\#e8e0dc\] > :not(:last-child),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .divide-\[\#f0e2d6\] > :not(:last-child) {
+    border-color: #3d2f29 !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .koat-card,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) header > div {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) input,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) select,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) textarea {
+    background-color: #1c1513 !important;
+    color: #f5ece6 !important;
+    border-color: #4a3932 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) body,
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fff0e6\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fff0e3\] {
+        background-color: #181210 !important;
+        color: #f5ece6 !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .koat-card,
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fffcf9\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fffdfb\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fffcfa\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fbfbfb\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-white {
+        background-color: #241b18 !important;
+        color: #f5ece6 !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) img[src*="login-waves-bg.svg"] {
+        opacity: 0.14 !important;
+        filter: brightness(0.65) !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fff9f4\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fff9f5\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fff9f4\]\/60,
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fff9f4\]\/70,
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fffcf9\]\/90 {
+        background-color: #2e231f !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-\[\#fde8d7\] {
+        background-color: #3f281b !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#4d3023\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#4b2716\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#2f2d2c\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#373432\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#343233\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#b84b0a\] {
+        color: #f5ece6 !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#85868a\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#85888c\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#777a80\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-\[\#5f5f62\] {
+        color: #bfb3aa !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-\[\#f5e7dc\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-\[\#efe3da\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-\[\#e5d8ce\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-\[\#f0e2d6\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-\[\#f3e8df\],
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .divide-\[\#e8e0dc\] > :not(:last-child),
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .divide-\[\#f0e2d6\] > :not(:last-child) {
+        border-color: #3d2f29 !important;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) input,
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) select,
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) textarea {
+        background-color: #1c1513 !important;
+        color: #f5ece6 !important;
+        border-color: #4a3932 !important;
     }
 }

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'Kelola Data Karyawan')
+@section('judul', __('Kelola Data Karyawan'))
 
 @section('isi')
     <div class="space-y-5" x-data="{ cari: '' }">
@@ -9,14 +9,14 @@
             <div>
                 <div class="flex items-center gap-2.5">
                     <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
-                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Kelola Karyawan</h1>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">{{ __('Kelola Karyawan') }}</h1>
                 </div>
                 <p class="mt-0.5 pl-5 text-xs text-[#85868a]">
-                    Kelola data akun, jabatan, status aktif, kata sandi, dan akses PIN kiosk.
+                    {{ __('Kelola data akun, jabatan, status aktif, kata sandi, dan akses PIN kiosk.') }}
                 </p>
             </div>
             <span class="rounded-full bg-[#fff9f4] border border-[#f0e2d6] px-4 py-1.5 text-xs font-bold text-[#4d3023]">
-                Total: {{ $daftarKaryawan->count() }} karyawan
+                {{ __('Total: :jumlah karyawan', ['jumlah' => $daftarKaryawan->count()]) }}
             </span>
         </div>
 
@@ -29,7 +29,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-[11px] font-bold text-[#85868a]">Total karyawan</p>
+                    <p class="text-[11px] font-bold text-[#85868a]">{{ __('Total karyawan') }}</p>
                     <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarKaryawan->count() }}</p>
                 </div>
             </div>
@@ -41,7 +41,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-[11px] font-bold text-[#85868a]">Aktif</p>
+                    <p class="text-[11px] font-bold text-[#85868a]">{{ __('Aktif') }}</p>
                     <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarKaryawan->where('is_active', true)->count() }}</p>
                 </div>
             </div>
@@ -53,7 +53,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-[11px] font-bold text-[#85868a]">Nonaktif</p>
+                    <p class="text-[11px] font-bold text-[#85868a]">{{ __('Nonaktif') }}</p>
                     <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarKaryawan->where('is_active', false)->count() }}</p>
                 </div>
             </div>
@@ -65,7 +65,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-[11px] font-bold text-[#85868a]">PIN perlu diatur</p>
+                    <p class="text-[11px] font-bold text-[#85868a]">{{ __('PIN perlu diatur') }}</p>
                     <p class="text-xl font-extrabold text-[#4d3023]">{{ $daftarKaryawan->whereNull('pin_hash')->count() }}</p>
                 </div>
             </div>
@@ -83,8 +83,8 @@
             {{-- Kolom Kiri (8/12): Daftar Karyawan --}}
             <section class="lg:col-span-8 min-w-0 koat-card p-6 border border-[#f5e7dc]">
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e2d6] pb-3">
-                    <h2 class="text-lg font-extrabold text-[#4d3023]">Daftar Karyawan (Aktif Lebih Dulu)</h2>
-                    <input type="search" x-model="cari" placeholder="Cari nama atau email..."
+                    <h2 class="text-lg font-extrabold text-[#4d3023]">{{ __('Daftar Karyawan (Aktif Lebih Dulu)') }}</h2>
+                    <input type="search" x-model="cari" placeholder="{{ __('Cari nama atau email...') }}"
                            class="w-full sm:w-64 rounded-2xl border border-[#e5d8ce] bg-white px-4 py-1.5 text-xs sm:text-sm text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:outline-none">
                 </div>
 
@@ -92,11 +92,11 @@
                     <table class="w-full border-collapse text-left text-sm">
                         <thead>
                             <tr class="border-b border-[#f0e2d6] text-[11px] font-extrabold uppercase tracking-wider text-[#85868a]">
-                                <th class="px-3 py-2.5">Karyawan</th>
-                                <th class="px-3 py-2.5">Jabatan</th>
-                                <th class="px-3 py-2.5">Status Akun</th>
-                                <th class="px-3 py-2.5">Status PIN</th>
-                                <th class="px-3 py-2.5">Tindakan</th>
+                                <th class="px-3 py-2.5">{{ __('Karyawan') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Jabatan') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Status Akun') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Status PIN') }}</th>
+                                <th class="px-3 py-2.5">{{ __('Tindakan') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#f0e2d6]">
@@ -116,24 +116,24 @@
                                     </td>
                                     <td class="px-3 py-3">
                                         <span class="rounded-full bg-[#fff9f4] border border-[#e5d8ce] px-2.5 py-0.5 text-xs font-bold text-[#4d3023]">
-                                            {{ $k->jabatan?->nama }} ({{ $k->jabatan?->kode }})
+                                            {{ __($k->jabatan?->nama) }} ({{ $k->jabatan?->kode }})
                                         </span>
                                     </td>
                                     <td class="px-3 py-3">
                                         @if ($k->is_active)
-                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">aktif</span>
+                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">{{ __('aktif') }}</span>
                                         @else
-                                            <span class="rounded-full bg-stone-200 px-2.5 py-0.5 text-xs font-bold text-stone-700">nonaktif</span>
+                                            <span class="rounded-full bg-stone-200 px-2.5 py-0.5 text-xs font-bold text-stone-700">{{ __('nonaktif') }}</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3">
                                         @if ($k->pin_hash !== null)
-                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">sudah diatur</span>
+                                            <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">{{ __('sudah diatur') }}</span>
                                             @if ($k->pin_locked_until !== null && $k->pin_locked_until->isFuture())
-                                                <span class="ml-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">terkunci</span>
+                                                <span class="ml-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">{{ __('terkunci') }}</span>
                                             @endif
                                         @else
-                                            <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">belum diatur</span>
+                                            <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{{ __('belum diatur') }}</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3">
@@ -141,16 +141,16 @@
                                             <form method="POST" action="{{ route('admin.karyawan.nonaktifkan', $k) }}" class="inline">
                                                 @csrf
                                                 <button type="submit"
-                                                        onclick="return confirm('Nonaktifkan karyawan ini?')"
+                                                        onclick="return confirm(@js(__('Nonaktifkan karyawan ini?')))"
                                                         class="rounded-xl bg-red-700 px-3 py-1 text-xs font-bold text-white hover:bg-red-600 transition cursor-pointer">
-                                                    Nonaktifkan
+                                                    {{ __('Nonaktifkan') }}
                                                 </button>
                                             </form>
                                         @else
                                             <form method="POST" action="{{ route('admin.karyawan.aktifkan', $k) }}" class="inline">
                                                 @csrf
                                                 <button type="submit" class="rounded-xl bg-emerald-700 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-600 transition cursor-pointer">
-                                                    Aktifkan
+                                                    {{ __('Aktifkan') }}
                                                 </button>
                                             </form>
                                         @endif
@@ -164,18 +164,18 @@
                                             <form method="POST" action="{{ route('admin.karyawan.ubah', $k) }}" class="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#efe3da] bg-white p-2">
                                                 @csrf
                                                 <input name="nama" type="text" maxlength="255" required value="{{ $k->nama }}"
-                                                       aria-label="Nama {{ $k->nama }}"
+                                                       aria-label="{{ __('Nama :nama', ['nama' => $k->nama]) }}"
                                                        class="flex-1 min-w-[90px] rounded-lg border border-[#e5d8ce] px-2 py-1 text-[#4d3023]">
                                                 <input name="email" type="email" maxlength="255" required value="{{ $k->email }}"
                                                        aria-label="Email {{ $k->nama }}"
                                                        class="flex-1 min-w-[110px] rounded-lg border border-[#e5d8ce] px-2 py-1 text-[#4d3023]">
-                                                <select name="jabatan_kode" required aria-label="Jabatan {{ $k->nama }}" class="rounded-lg border border-[#e5d8ce] px-2 py-1 text-[#4d3023]">
+                                                <select name="jabatan_kode" required aria-label="{{ __('Jabatan :nama', ['nama' => $k->nama]) }}" class="rounded-lg border border-[#e5d8ce] px-2 py-1 text-[#4d3023]">
                                                     @foreach ($daftarJabatan as $jab)
-                                                        <option value="{{ $jab->kode }}" @selected($k->jabatan?->kode === $jab->kode)>{{ $jab->nama }}</option>
+                                                        <option value="{{ $jab->kode }}" @selected($k->jabatan?->kode === $jab->kode)>{{ __($jab->nama) }}</option>
                                                     @endforeach
                                                 </select>
                                                 <button type="submit" class="rounded-lg bg-[#4d3023] px-2.5 py-1 font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
-                                                    Simpan Ubah
+                                                    {{ __('Simpan Ubah') }}
                                                 </button>
                                             </form>
 
@@ -183,10 +183,10 @@
                                             <form method="POST" action="{{ route('admin.karyawan.sandi', $k) }}" class="flex items-center gap-1.5 rounded-xl border border-[#efe3da] bg-white p-2" autocomplete="off">
                                                 @csrf
                                                 <input name="password" type="password" required autocomplete="new-password"
-                                                       placeholder="Sandi baru (min. {{ config('koat.karyawan.sandi_min', 8) }})"
+                                                       placeholder="{{ __('Sandi baru (min. :min)', ['min' => config('koat.karyawan.sandi_min', 8)]) }}"
                                                        class="flex-1 min-w-0 rounded-lg border border-[#e5d8ce] px-2 py-1 text-[#4d3023]">
                                                 <button type="submit" class="rounded-lg bg-[#4d3023] px-2.5 py-1 font-bold text-white hover:bg-[#3b2319] transition shrink-0 cursor-pointer">
-                                                    Atur Sandi
+                                                    {{ __('Atur Sandi') }}
                                                 </button>
                                             </form>
 
@@ -194,10 +194,10 @@
                                             <form method="POST" action="{{ route('admin.karyawan.pin', $k) }}" class="flex items-center gap-1.5 rounded-xl border border-[#efe3da] bg-white p-2" autocomplete="off">
                                                 @csrf
                                                 <input name="pin" type="password" inputmode="numeric" maxlength="6" required autocomplete="off"
-                                                       placeholder="PIN 4–6 digit (atur / buka kunci)"
+                                                       placeholder="{{ __('PIN 4–6 digit (atur / buka kunci)') }}"
                                                        class="flex-1 min-w-0 rounded-lg border border-[#e5d8ce] px-2 py-1 text-[#4d3023]">
                                                 <button type="submit" class="rounded-lg bg-[#ff7900] px-2.5 py-1 font-bold text-white hover:bg-[#e56d00] transition shrink-0 cursor-pointer">
-                                                    Atur PIN
+                                                    {{ __('Atur PIN') }}
                                                 </button>
                                             </form>
                                         </div>
@@ -205,7 +205,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-3 py-6 text-center text-sm text-[#85868a]">Belum ada data karyawan.</td>
+                                    <td colspan="5" class="px-3 py-6 text-center text-sm text-[#85868a]">{{ __('Belum ada data karyawan.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -215,41 +215,41 @@
 
             {{-- Kolom Kanan (4/12): Tambah Karyawan Baru --}}
             <aside class="lg:col-span-4 koat-card p-6 border border-[#f5e7dc]">
-                <h2 class="text-base font-extrabold text-[#4d3023] mb-1">+ Tambah Karyawan Baru</h2>
-                <p class="text-xs text-[#85868a] mb-4 border-b border-[#f0e2d6] pb-3">Buat akun staf baru untuk KOAT Coffee System.</p>
+                <h2 class="text-base font-extrabold text-[#4d3023] mb-1">{{ __('+ Tambah Karyawan Baru') }}</h2>
+                <p class="text-xs text-[#85868a] mb-4 border-b border-[#f0e2d6] pb-3">{{ __('Buat akun staf baru untuk KOAT Coffee System.') }}</p>
 
                 <form method="POST" action="{{ route('admin.karyawan.buat') }}" class="space-y-3.5 text-sm" autocomplete="off">
                     @csrf
                     <div>
-                        <label for="buat-nama" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Nama Lengkap</label>
+                        <label for="buat-nama" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Nama Lengkap') }}</label>
                         <input id="buat-nama" name="nama" type="text" maxlength="255" required value="{{ old('nama') }}"
-                               placeholder="Nama karyawan"
+                               placeholder="{{ __('Nama karyawan') }}"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
                     </div>
                     <div>
-                        <label for="buat-email" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Email</label>
+                        <label for="buat-email" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Email') }}</label>
                         <input id="buat-email" name="email" type="email" maxlength="255" required value="{{ old('email') }}"
                                placeholder="nama@koat.local"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
                     </div>
                     <div>
-                        <label for="buat-jabatan" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Jabatan</label>
+                        <label for="buat-jabatan" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Jabatan') }}</label>
                         <select id="buat-jabatan" name="jabatan_kode" required
                                 class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
                             @foreach ($daftarJabatan as $jab)
-                                <option value="{{ $jab->kode }}" @selected(old('jabatan_kode') === $jab->kode)>{{ $jab->nama }} ({{ $jab->kode }})</option>
+                                <option value="{{ $jab->kode }}" @selected(old('jabatan_kode') === $jab->kode)>{{ __($jab->nama) }} ({{ $jab->kode }})</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label for="buat-password" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">Kata Sandi Awal</label>
+                        <label for="buat-password" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Kata Sandi Awal') }}</label>
                         <input id="buat-password" name="password" type="password" required autocomplete="new-password"
-                               placeholder="Minimal {{ config('koat.karyawan.sandi_min', 8) }} karakter"
+                               placeholder="{{ __('Minimal :min karakter', ['min' => config('koat.karyawan.sandi_min', 8)]) }}"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
                     </div>
                     <button type="submit"
                             class="w-full rounded-2xl bg-[#ff7900] py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] hover:bg-[#e56d00] transition cursor-pointer">
-                        Tambah Karyawan
+                        {{ __('Tambah Karyawan') }}
                     </button>
                 </form>
             </aside>

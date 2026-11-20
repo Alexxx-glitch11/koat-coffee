@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'Beranda')
+@section('judul', __('Beranda'))
 
 @section('isi')
     <div class="space-y-7">
@@ -8,12 +8,12 @@
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
             <div>
                 <h1 class="text-3xl sm:text-4xl md:text-[44px] font-extrabold tracking-tight text-[#4d3023] leading-tight">
-                    Halo, {{ auth()->user()->nama }}!
+                    {{ __('Halo') }}, {{ auth()->user()->nama }}!
                 </h1>
                 <p class="mt-1.5 text-base sm:text-xl font-normal text-[#85868a]">
-                    Selamat datang di KOAT Coffee System
+                    {{ __('Selamat datang di KOAT Coffee System') }}
                     <span class="mx-1.5 text-[#d5c5b8]">&bull;</span>
-                    <span class="font-semibold text-[#b84b0a]">{{ auth()->user()->jabatan?->nama ?? 'Staf' }}</span>
+                    <span class="font-semibold text-[#b84b0a]">{{ __(auth()->user()->jabatan?->nama ?? 'Staf') }}</span>
                 </p>
             </div>
 
@@ -31,7 +31,7 @@
 
         {{-- Pintasan Akses Cepat Sesuai Peran --}}
         <div>
-            <h2 class="mb-3 text-sm font-bold uppercase tracking-wider text-[#4d3023]">Akses Cepat</h2>
+            <h2 class="mb-3 text-sm font-bold uppercase tracking-wider text-[#4d3023]">{{ __('Akses Cepat') }}</h2>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @if (auth()->user()->punyaPeran('kasir'))
                     <a href="{{ route('kasir.index') }}"
@@ -43,8 +43,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Kasir POS</span>
-                                <span class="block text-xs text-[#85868a] truncate">Transaksi baru</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Kasir POS') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Transaksi baru') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -59,8 +59,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Catat Remake</span>
-                                <span class="block text-xs text-[#85868a] truncate">Pengulangan pesanan</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Catat Remake') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Pengulangan pesanan') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -77,8 +77,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Penilaian &amp; SAW</span>
-                                <span class="block text-xs text-[#85868a] truncate">Evaluasi &amp; DSS</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Penilaian & SAW') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Evaluasi & DSS') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -95,8 +95,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Kategori Remake/Void</span>
-                                <span class="block text-xs text-[#85868a] truncate">Tinjauan alasan</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Kategori Remake/Void') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Tinjauan alasan') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -113,8 +113,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Shift &amp; Jadwal</span>
-                                <span class="block text-xs text-[#85868a] truncate">Jadwal kerja staf</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Shift & Jadwal') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Jadwal kerja staf') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -129,8 +129,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Data Karyawan</span>
-                                <span class="block text-xs text-[#85868a] truncate">Akun, sandi &amp; PIN</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Data Karyawan') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Akun, sandi & PIN') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -145,8 +145,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Data Menu</span>
-                                <span class="block text-xs text-[#85868a] truncate">Katalog &amp; harga</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Data Menu') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Katalog & harga') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -161,8 +161,8 @@
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Audit Sejawat</span>
-                                <span class="block text-xs text-[#85868a] truncate">Rincian 360&deg;</span>
+                                <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Audit Sejawat') }}</span>
+                                <span class="block text-xs text-[#85868a] truncate">{{ __('Rincian 360°') }}</span>
                             </div>
                         </div>
                         <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -178,8 +178,8 @@
                             </svg>
                         </span>
                         <div class="min-w-0">
-                            <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">Dashboard Kinerja</span>
-                            <span class="block text-xs text-[#85868a] truncate">Skor &amp; peringkat</span>
+                            <span class="block text-base font-semibold text-[#2f2d2c] group-hover:text-[#b84b0a] transition leading-snug">{{ __('Dashboard Kinerja') }}</span>
+                            <span class="block text-xs text-[#85868a] truncate">{{ __('Skor & peringkat') }}</span>
                         </div>
                     </div>
                     <span class="text-xl font-bold text-[#85868a] group-hover:text-[#ff820c] transition">&rsaquo;</span>
@@ -192,7 +192,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <span class="h-7 w-2 rounded-full bg-[#ff820c]"></span>
-                    <h2 class="text-xl font-bold text-[#4d3023]">Ringkasan Hari Ini</h2>
+                    <h2 class="text-xl font-bold text-[#4d3023]">{{ __('Ringkasan Hari Ini') }}</h2>
                 </div>
 
                 <div class="inline-flex items-center gap-2 rounded-full bg-[#fff9f5] border border-[#f5e7dc] px-4 py-1.5 text-xs sm:text-sm font-medium text-[#373432]">
@@ -222,7 +222,7 @@
                             @endif
                         </span>
                         <div>
-                            <p class="text-sm font-medium text-[#85868a]">{{ $item['label'] }}</p>
+                            <p class="text-sm font-medium text-[#85868a]">{{ __($item['label']) }}</p>
                             <p class="mt-0.5 text-2xl sm:text-3xl font-bold text-[#4d3023]">{{ $item['nilai'] }}</p>
                         </div>
                     </div>
@@ -231,7 +231,7 @@
 
             <div class="mt-6 flex items-center justify-center gap-3 text-xs sm:text-sm font-medium text-[#8a8a8d]">
                 <span class="h-[3px] w-5 rounded-full bg-[#ff820c]"></span>
-                <span>Tetap semangat, {{ auth()->user()->nama }}!</span>
+                <span>{{ __('Tetap semangat') }}, {{ auth()->user()->nama }}!</span>
                 <span class="h-[3px] w-5 rounded-full bg-[#ff820c]"></span>
             </div>
         </div>

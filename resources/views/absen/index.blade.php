@@ -1,21 +1,21 @@
 @extends('layouts.app')
 
-@section('judul', 'Absensi Kiosk')
+@section('judul', __('Absensi Kiosk'))
 
 @section('isi')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3 koat-card p-5 border border-[#f5e7dc]">
         <div>
             <div class="flex items-center gap-2.5">
                 <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
-                <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Kiosk Absensi Karyawan</h1>
+                <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">{{ __('Kiosk Absensi Karyawan') }}</h1>
             </div>
             <p class="mt-0.5 text-xs text-[#85868a]">
-                Pilih nama dan masukkan PIN untuk mencatat waktu masuk atau pulang shift Anda di perangkat kafe.
+                {{ __('Pilih nama dan masukkan PIN untuk mencatat waktu masuk atau pulang shift Anda di perangkat kafe.') }}
             </p>
         </div>
         <div class="inline-flex items-center gap-1.5 rounded-full bg-[#fff9f4] border border-[#f0e2d6] px-3.5 py-1.5 text-xs font-bold text-[#4d3023]">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Shift Aktif</span>
+            <span>{{ __('Shift Aktif') }}</span>
         </div>
     </div>
 
@@ -31,32 +31,32 @@
         {{-- Kolom 1: Absen Masuk --}}
         <section class="koat-card p-6 border border-[#f5e7dc]">
             <div class="mb-4 border-b border-[#f0e2d6] pb-3">
-                <h2 class="text-lg font-extrabold tracking-tight text-[#ff7900]">Absen Masuk</h2>
+                <h2 class="text-lg font-extrabold tracking-tight text-[#ff7900]">{{ __('Absen Masuk') }}</h2>
                 <p class="text-xs text-[#85868a]">
-                    Dibuka {{ config('koat.absensi.jendela_masuk_sebelum_menit') }} menit sebelum jam shift dimulai.
+                    {{ __('Dibuka :menit menit sebelum jam shift dimulai.', ['menit' => config('koat.absensi.jendela_masuk_sebelum_menit')]) }}
                 </p>
             </div>
-            <x-kiosk-pin :karyawan="$karyawan" :aksi="route('absen.masuk')" tombol="Catat Absen Masuk" />
+            <x-kiosk-pin :karyawan="$karyawan" :aksi="route('absen.masuk')" :tombol="__('Catat Absen Masuk')" />
         </section>
 
         {{-- Kolom 2: Absen Pulang --}}
         <section class="koat-card p-6 border border-[#f5e7dc]">
             <div class="mb-4 border-b border-[#f0e2d6] pb-3">
-                <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Absen Pulang</h2>
+                <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">{{ __('Absen Pulang') }}</h2>
                 <p class="text-xs text-[#85868a]">
-                    Pastikan seluruh pesanan di bar telah selesai sebelum mencatat kepulangan.
+                    {{ __('Pastikan seluruh pesanan di bar telah selesai sebelum mencatat kepulangan.') }}
                 </p>
             </div>
-            <x-kiosk-pin :karyawan="$karyawan" :aksi="route('absen.pulang')" tombol="Catat Absen Pulang" />
+            <x-kiosk-pin :karyawan="$karyawan" :aksi="route('absen.pulang')" :tombol="__('Catat Absen Pulang')" />
         </section>
 
         {{-- Kolom 3: Status Kehadiran & Jadwal Aktif --}}
         <section class="space-y-4">
             <div class="koat-card p-5 border border-[#f5e7dc]">
                 <div class="mb-3 flex items-center justify-between border-b border-[#f0e2d6] pb-2.5">
-                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#4d3023]">Sedang Hadir</h2>
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#4d3023]">{{ __('Sedang Hadir') }}</h2>
                     <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-mono font-bold text-emerald-800">
-                        {{ $absensiTerbuka->count() }} orang
+                        {{ __(':jumlah orang', ['jumlah' => $absensiTerbuka->count()]) }}
                     </span>
                 </div>
                 <div class="space-y-2">
@@ -65,7 +65,7 @@
                             <div>
                                 <strong class="text-[#4d3023] font-bold block">{{ $a->karyawan?->nama }}</strong>
                                 <span class="text-[#85868a] font-mono">
-                                    Shift {{ $a->jadwalKerja?->shift?->nama }} &middot; Masuk {{ $a->waktu_masuk?->format('H:i') }}
+                                    {{ __('Shift') }} {{ $a->jadwalKerja?->shift?->nama }} &middot; {{ __('Masuk') }} {{ $a->waktu_masuk?->format('H:i') }}
                                 </span>
                             </div>
                             @if ($a->terlambat)
@@ -73,19 +73,19 @@
                                     +{{ $a->keterlambatan_menit }}m
                                 </span>
                             @else
-                                <span class="rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">Tepat Waktu</span>
+                                <span class="rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">{{ __('Tepat Waktu') }}</span>
                             @endif
                         </div>
                     @empty
-                        <p class="text-center text-xs text-[#85868a] py-3">Belum ada karyawan yang sedang hadir.</p>
+                        <p class="text-center text-xs text-[#85868a] py-3">{{ __('Belum ada karyawan yang sedang hadir.') }}</p>
                     @endforelse
                 </div>
             </div>
 
             <div class="koat-card p-5 border border-[#f5e7dc]">
                 <div class="mb-3 flex items-center justify-between border-b border-[#f0e2d6] pb-2.5">
-                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#4d3023]">Jadwal Shift</h2>
-                    <span class="text-xs font-mono text-[#85868a]">{{ $jadwalHariIni->count() }} jadwal</span>
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#4d3023]">{{ __('Jadwal Shift') }}</h2>
+                    <span class="text-xs font-mono text-[#85868a]">{{ __(':jumlah jadwal', ['jumlah' => $jadwalHariIni->count()]) }}</span>
                 </div>
                 <div class="space-y-2 max-h-60 overflow-y-auto">
                     @forelse ($jadwalHariIni as $j)
@@ -105,11 +105,11 @@
                                 };
                             @endphp
                             <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $statusColor }}">
-                                {{ $j->status }}
+                                {{ __($j->status) }}
                             </span>
                         </div>
                     @empty
-                        <p class="text-center text-xs text-[#85868a] py-3">Belum ada jadwal terdaftar.</p>
+                        <p class="text-center text-xs text-[#85868a] py-3">{{ __('Belum ada jadwal terdaftar.') }}</p>
                     @endforelse
                 </div>
             </div>

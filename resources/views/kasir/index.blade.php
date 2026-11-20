@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'Kasir POS')
+@section('judul', __('Kasir POS'))
 
 @section('isi')
     @php
@@ -14,14 +14,14 @@
             <div>
                 <div class="flex items-center gap-2.5">
                     <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ff7900]"></span>
-                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">Pesanan Baru</h1>
+                    <h1 class="text-xl font-extrabold tracking-tight text-[#4d3023]">{{ __('Pesanan Baru') }}</h1>
                 </div>
-                <p class="mt-0.5 pl-5 text-xs text-[#85868a]">Pilih menu untuk dimasukkan ke antrean bar.</p>
+                <p class="mt-0.5 pl-5 text-xs text-[#85868a]">{{ __('Pilih menu untuk dimasukkan ke antrean bar.') }}</p>
             </div>
 
             <span class="inline-flex items-center gap-2 rounded-full bg-[#fff9f4] px-4 py-1.5 text-xs font-bold text-[#4d3023] border border-[#f0e2d6]">
                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                Kasir Aktif
+                {{ __('Kasir Aktif') }}
             </span>
         </div>
 
@@ -40,8 +40,8 @@
                          }
                      }">
                 <div class="mb-4 border-b border-[#f0e2d6] pb-3">
-                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Katalog Menu</h2>
-                    <p class="text-xs text-[#85868a]">Pilih jumlah untuk setiap menu</p>
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">{{ __('Katalog Menu') }}</h2>
+                    <p class="text-xs text-[#85868a]">{{ __('Pilih jumlah untuk setiap menu') }}</p>
                 </div>
 
                 @if ($errors->any())
@@ -71,7 +71,7 @@
                                         <div class="inline-flex items-center rounded-xl border border-[#e8dcd3] bg-[#fff9f4] px-1 py-0.5 shrink-0">
                                             <button type="button"
                                                     @click="ubah({{ $m->id }}, -1)"
-                                                    aria-label="Kurangi {{ $m->nama }}"
+                                                    aria-label="{{ __('Kurangi :nama', ['nama' => $m->nama]) }}"
                                                     class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#85868a] hover:bg-[#fde8d7] hover:text-[#4d3023] transition cursor-pointer">
                                                 &minus;
                                             </button>
@@ -85,7 +85,7 @@
                                                    class="w-10 border-0 bg-transparent p-0 text-center font-mono text-sm font-bold text-[#4d3023] focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
                                             <button type="button"
                                                     @click="ubah({{ $m->id }}, 1)"
-                                                    aria-label="Tambah {{ $m->nama }}"
+                                                    aria-label="{{ __('Tambah :nama', ['nama' => $m->nama]) }}"
                                                     class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#ff7900] hover:bg-[#fde8d7] transition cursor-pointer">
                                                 +
                                             </button>
@@ -95,14 +95,14 @@
                             </div>
                         </div>
                     @empty
-                        <p class="text-sm text-[#85868a]">Belum ada menu yang tersedia.</p>
+                        <p class="text-sm text-[#85868a]">{{ __('Belum ada menu yang tersedia.') }}</p>
                     @endforelse
 
                     {{-- Baris Nomor Meja & Perkiraan Total --}}
                     <div class="grid gap-3 sm:grid-cols-12 items-end pt-2 border-t border-[#f0e2d6]">
                         <div class="sm:col-span-5">
                             <label for="nomor_meja" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1.5">
-                                Nomor Meja (Opsional)
+                                {{ __('Nomor Meja (Opsional)') }}
                             </label>
                             <input id="nomor_meja"
                                    name="nomor_meja"
@@ -110,12 +110,12 @@
                                    min="1"
                                    inputmode="numeric"
                                    value="{{ old('nomor_meja') }}"
-                                   placeholder="Contoh: 05"
+                                   placeholder="{{ __('Contoh: 05') }}"
                                    class="w-full rounded-2xl border border-[#e5d8ce] bg-[#f7f3f0] px-4 py-2.5 text-sm font-medium text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
                         </div>
 
                         <div class="sm:col-span-7 rounded-2xl bg-[#fde8d7]/70 px-5 py-2.5">
-                            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#85868a]">Perkiraan Total</span>
+                            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#85868a]">{{ __('Perkiraan Total') }}</span>
                             <strong class="text-xl sm:text-2xl font-extrabold font-mono text-[#4d3023]" x-text="'Rp ' + total().toLocaleString('id-ID')">Rp 0</strong>
                         </div>
                     </div>
@@ -126,7 +126,7 @@
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                         </svg>
-                        <span>Simpan Pesanan &rarr;</span>
+                        <span>{{ __('Simpan Pesanan') }} &rarr;</span>
                     </button>
                 </form>
             </section>
@@ -134,9 +134,9 @@
             {{-- Kolom Kanan (4/12): Daftar Pesanan Hari Ini --}}
             <section class="lg:col-span-4 koat-card p-6 border border-[#f5e7dc]">
                 <div class="mb-4 flex items-center justify-between border-b border-[#f0e2d6] pb-3">
-                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">Pesanan Hari Ini</h2>
+                    <h2 class="text-lg font-extrabold tracking-tight text-[#4d3023]">{{ __('Pesanan Hari Ini') }}</h2>
                     <span class="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-mono font-bold text-emerald-800">
-                        Total: {{ $pesananHariIni->count() }}
+                        {{ __('Total:') }} {{ $pesananHariIni->count() }}
                     </span>
                 </div>
 
@@ -154,12 +154,12 @@
                                     };
                                 @endphp
                                 <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider {{ $badgeColor }}">
-                                    {{ str_replace('_', ' ', $p->status) }}
+                                    {{ __(str_replace('_', ' ', $p->status)) }}
                                 </span>
                             </header>
                             <p class="mt-1 text-xs text-[#85868a] font-mono">
                                 {{ $p->created_at->format('H:i') }}
-                                @if ($p->nomor_meja) &middot; <span class="font-bold text-[#4d3023]">Meja {{ $p->nomor_meja }}</span> @endif
+                                @if ($p->nomor_meja) &middot; <span class="font-bold text-[#4d3023]">{{ __('Meja') }} {{ $p->nomor_meja }}</span> @endif
                                 &middot; <span class="font-bold text-[#4d3023]">Rp {{ number_format((float) $p->total, 0, ',', '.') }}</span>
                             </p>
                             <ul class="mt-2 space-y-0.5 text-xs text-[#4d3023]">
@@ -170,15 +170,15 @@
 
                             @if ($p->status === \App\Models\Pesanan::STATUS_VOID)
                                 <p class="mt-2 text-xs font-medium text-red-700 bg-red-50 p-2 rounded-xl border border-red-200">
-                                    Dibatalkan: {{ $p->void_alasan }}
+                                    {{ __('Dibatalkan:') }} {{ $p->void_alasan }}
                                 </p>
                             @elseif (in_array($p->status, [\App\Models\Pesanan::STATUS_MENUNGGU_KONFIRMASI, \App\Models\Pesanan::STATUS_ANTRE, \App\Models\Pesanan::STATUS_DIPROSES], true))
                                 <form method="POST" action="{{ route('kasir.void', $p) }}" class="mt-3 flex gap-2 border-t border-[#efe3da] pt-2.5">
                                     @csrf
-                                    <input name="alasan" type="text" required minlength="5" maxlength="500" placeholder="Alasan void (min. 5 huruf)"
+                                    <input name="alasan" type="text" required minlength="5" maxlength="500" placeholder="{{ __('Alasan void (min. 5 huruf)') }}"
                                            class="flex-1 min-w-0 rounded-xl border border-[#e5d8ce] bg-white px-3 py-1.5 text-xs focus:border-red-600 focus:outline-none focus:ring-1 focus:ring-red-600">
                                     <button type="submit" class="rounded-xl bg-red-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-red-600 transition shrink-0 cursor-pointer"
-                                            onclick="return confirm('Batalkan pesanan ini?')">Void</button>
+                                            onclick="return confirm(@js(__('Batalkan pesanan ini?')))">{{ __('Void') }}</button>
                                 </form>
                             @endif
                         </article>
@@ -189,8 +189,8 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                 </svg>
                             </span>
-                            <p class="mt-3 text-sm font-bold text-[#4d3023]">Belum ada pesanan hari ini</p>
-                            <p class="mt-1 text-xs text-[#85868a]">Pesanan yang sudah disimpan akan muncul di sini.</p>
+                            <p class="mt-3 text-sm font-bold text-[#4d3023]">{{ __('Belum ada pesanan hari ini') }}</p>
+                            <p class="mt-1 text-xs text-[#85868a]">{{ __('Pesanan yang sudah disimpan akan muncul di sini.') }}</p>
                         </div>
                     @endforelse
                 </div>

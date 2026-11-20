@@ -18,6 +18,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/beranda');
 
+Route::post('/bahasa', function (\Illuminate\Http\Request $request) {
+    $data = $request->validate([
+        'locale' => ['required', 'string', 'in:id,en,ja'],
+    ]);
+    $request->session()->put('koat_locale', $data['locale']);
+
+    return redirect()->back()->withCookie(cookie('koat_locale', $data['locale'], 60 * 24 * 365));
+})->name('bahasa.ubah');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'form'])->name('login');
     // Pembatasan percobaan: 5 per menit per IP+email (bawaan throttle) melawan tebak kata sandi.
