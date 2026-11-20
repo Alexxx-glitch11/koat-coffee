@@ -24,7 +24,7 @@
     </button>
 
     {{-- Pemilih Bahasa: Indonesia, English, 日本語 --}}
-    <form method="POST" action="{{ route('bahasa.ubah') }}" class="inline-flex items-center">
+    <form method="POST" action="{{ route('bahasa.ubah', [], false) }}" class="inline-flex items-center">
         @csrf
         <label for="koat-locale-{{ $idSuffix ?? 'main' }}" class="sr-only">{{ __('Pilih Bahasa') }}</label>
         <select id="koat-locale-{{ $idSuffix ?? 'main' }}"

@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Percayai header reverse proxy (X-Forwarded-Proto / Host) agar route() menghasilkan https:// di produksi (Railway).
+        $middleware->trustProxies(at: '*');
+
         // Tamu yang membuka halaman terlindungi diarahkan ke /login
         // (route-nya dibuat pada tahap login).
         $middleware->redirectGuestsTo('/login');
