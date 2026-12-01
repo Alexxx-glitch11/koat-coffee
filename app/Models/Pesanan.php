@@ -31,10 +31,41 @@ class Pesanan extends Model
         return [
             'nomor_meja' => 'integer',
             'total' => 'decimal:2',
+            'total_batch' => 'integer',
             'dikonfirmasi_at' => 'datetime',
             'void_at' => 'datetime',
             'remake_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Menghitung jumlah item stasiun Bar untuk nomor batch tertentu (1..total_batch).
+     * Mengembalikan null bila pesanan tidak memiliki rincian item bar (misal fixture uji).
+     */
+    public function jumlahItemUntukBatch(int $batchKe): ?int
+    {
+        $totalItemBar = (int) $this->detail()
+            ->whereHas('menu', fn ($q) => $q->withTrashed()->where('stasiun', Menu::STASIUN_BAR))
+            ->sum('jumlah');
+
+        if ($totalItemBar <= 0) {
+            return null;
+        }
+
+        $totalBatch = max(1, (int) ($this->total_batch ?? 1));
+        if ($totalBatch <= 1) {
+            return $totalItemBar;
+        }
+
+        $maksPerBatch = max(1, (int) config('koat.antrean.maks_item_per_batch', 4));
+        $sudahDialokasi = ($batchKe - 1) * $maksPerBatch;
+        $sisa = max(0, $totalItemBar - $sudahDialokasi);
+
+        if ($batchKe >= $totalBatch) {
+            return $sisa > 0 ? $sisa : 1;
+        }
+
+        return min($maksPerBatch, $sisa);
     }
 
     public function kasir(): BelongsTo

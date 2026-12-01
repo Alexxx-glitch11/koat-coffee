@@ -44,8 +44,14 @@ class PesananService
 
         $baris = $this->validasiItems($items);
         $totalSen = array_sum(array_column($baris, 'subtotal_sen'));
+        $totalItemBar = array_sum(array_map(
+            fn (array $b): int => ($b['stasiun'] ?? Menu::STASIUN_BAR) === Menu::STASIUN_BAR ? (int) $b['jumlah'] : 0,
+            $baris
+        ));
+        $maksPerBatch = max(1, (int) config('koat.antrean.maks_item_per_batch', 4));
+        $totalBatch = $totalItemBar > 0 ? min(255, (int) ceil($totalItemBar / $maksPerBatch)) : 1;
 
-        return DB::transaction(function () use ($kasir, $baris, $totalSen, $nomorMeja, $namaPembeliFinal): Pesanan {
+        return DB::transaction(function () use ($kasir, $baris, $totalSen, $nomorMeja, $namaPembeliFinal, $totalBatch): Pesanan {
             $pesanan = new Pesanan();
             $pesanan->fill([
                 'kode' => (string) Str::uuid(), // sementara; diganti setelah id diketahui
@@ -56,6 +62,7 @@ class PesananService
                 'total' => $this->uang($totalSen),
             ]);
             $pesanan->forceFill([
+                'total_batch' => $totalBatch,
                 'status' => Pesanan::STATUS_ANTRE,
                 'dikonfirmasi_at' => now(),
                 'dikonfirmasi_oleh' => $kasir->id,
@@ -277,6 +284,7 @@ class PesananService
 
             $baris[$i]['harga_sen'] = $hargaSen;
             $baris[$i]['subtotal_sen'] = $hargaSen * $b['jumlah'];
+            $baris[$i]['stasiun'] = $menu->stasiun ?? Menu::STASIUN_BAR;
         }
 
         return $baris;

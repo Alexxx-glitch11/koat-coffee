@@ -19,6 +19,10 @@ return [
 
         // ASUMSI: interval penyegaran berkala sederhana (polling) untuk layar antrean bar dalam detik.
         'polling_detik' => (int) env('KOAT_ANTREAN_POLLING_DETIK', 10),
+
+        // Auto-Split Batch: batas maksimal item minuman (stasiun Bar) per tiket pengerjaan barista.
+        // Pesanan dengan item bar melebihi angka ini otomatis dipecah ke beberapa batch paralel.
+        'maks_item_per_batch' => (int) env('KOAT_ANTREAN_MAKS_ITEM_PER_BATCH', 4),
     ],
 
     'remake' => [

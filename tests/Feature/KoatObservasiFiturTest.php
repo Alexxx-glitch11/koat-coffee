@@ -165,4 +165,83 @@ class KoatObservasiFiturTest extends TestCase
         $this->assertSame($pesanan->id, $pengerjaan->pesanan_id);
         $this->assertSame($kasirRolling->id, $pengerjaan->barista_id);
     }
+
+    public function test_auto_split_batch_memecah_pesanan_10_item_ke_3_barista_secara_paralel_dan_adil_di_c1(): void
+    {
+        $this->seed(ReferensiSeeder::class);
+        config()->set('koat.antrean.maks_item_per_batch', 4);
+        config()->set('koat.penilaian.min_item', 1);
+
+        $kasir = $this->buatStaf(Jabatan::KODE_KASIR);
+        $b1 = $this->buatStaf(Jabatan::KODE_BARISTA, ['nama' => 'Barista Satu']);
+        $b2 = $this->buatStaf(Jabatan::KODE_BARISTA, ['nama' => 'Barista Dua']);
+        $b3 = $this->buatStaf(Jabatan::KODE_BARISTA, ['nama' => 'Barista Tiga']);
+
+        $shift = Shift::firstOrFail();
+        foreach ([$b1, $b2, $b3] as $b) {
+            $jadwal = JadwalKerja::create([
+                'karyawan_id' => $b->id,
+                'shift_id' => $shift->id,
+                'tanggal' => now()->toDateString(),
+                'status' => JadwalKerja::STATUS_HADIR,
+            ]);
+            Absensi::create([
+                'jadwal_kerja_id' => $jadwal->id,
+                'karyawan_id' => $b->id,
+                'waktu_masuk' => now(),
+            ]);
+        }
+
+        $kopi = Menu::create([
+            'nama' => 'Koat OG (R)',
+            'kategori' => 'Coffee Milk',
+            'stasiun' => Menu::STASIUN_BAR,
+            'harga' => 22000,
+            'tersedia' => true,
+        ]);
+
+        // 1 pesanan berisi 10 minuman -> otomatis 3 batch (4 + 4 + 2)
+        $pesanan = app(PesananService::class)->buatDariKasir(
+            $kasir,
+            [['menu_id' => $kopi->id, 'jumlah' => 10]],
+            null,
+            'Rombongan'
+        );
+
+        $this->assertSame(3, $pesanan->total_batch);
+
+        $antrean = app(AntreanService::class);
+        $p1 = $antrean->klaimBerikutnya($b1, '1234');
+        $p2 = $antrean->klaimBerikutnya($b2, '1234');
+        $p3 = $antrean->klaimBerikutnya($b3, '1234');
+
+        $this->assertSame(1, $p1->batch_ke);
+        $this->assertSame(4, $p1->jumlah_item_batch);
+        $this->assertSame(2, $p2->batch_ke);
+        $this->assertSame(4, $p2->jumlah_item_batch);
+        $this->assertSame(3, $p3->batch_ke);
+        $this->assertSame(2, $p3->jumlah_item_batch);
+
+        // Selesaikan batch 1 (240 detik -> 60 dtk/item) dan batch 2 (200 detik -> 50 dtk/item)
+        $this->travel(240)->seconds();
+        $antrean->selesai($b1, $p1);
+        $this->assertSame(\App\Models\Pesanan::STATUS_DIPROSES, $pesanan->fresh()->status);
+
+        $antrean->selesai($b2, $p2);
+        $this->assertSame(\App\Models\Pesanan::STATUS_DIPROSES, $pesanan->fresh()->status);
+
+        // Selesaikan batch 3 (240 detik untuk 2 item -> 120 dtk/item) -> pesanan baru selesai
+        $antrean->selesai($b3, $p3);
+        $this->assertSame(\App\Models\Pesanan::STATUS_SELESAI, $pesanan->fresh()->status);
+
+        $jabatanBarista = Jabatan::where('kode', Jabatan::KODE_BARISTA)->firstOrFail();
+        $metrik = app(\App\Services\MetrikService::class);
+        $c1B1 = $metrik->hitung($b1->id, $jabatanBarista, now()->startOfDay(), now()->endOfDay())['C1'];
+        $c1B3 = $metrik->hitung($b3->id, $jabatanBarista, now()->startOfDay(), now()->endOfDay())['C1'];
+
+        $this->assertSame(4, $c1B1['sampel']);
+        $this->assertEquals(60.0, $c1B1['nilai']);
+        $this->assertSame(2, $c1B3['sampel']);
+        $this->assertEquals(120.0, $c1B3['nilai']);
+    }
 }

@@ -309,7 +309,7 @@ class MetrikService
             ->whereNull('remake_dari_id')
             ->whereNotNull('durasi_detik')
             ->whereBetween('waktu_mulai', [$dari->copy()->startOfDay(), $sampai->copy()->endOfDay()])
-            ->get(['id', 'pesanan_id', 'durasi_detik', 'is_outlier']);
+            ->get(['id', 'pesanan_id', 'durasi_detik', 'is_outlier', 'jumlah_item_batch']);
 
         $outlier = $baris->where('is_outlier', true)->count();
         $dipakai = (bool) config('koat.penilaian.kecualikan_outlier')
@@ -322,7 +322,9 @@ class MetrikService
         $totalItem = 0;
 
         foreach ($dipakai as $b) {
-            $item = (int) ($itemPerPesanan[$b->pesanan_id] ?? 0);
+            $item = $b->jumlah_item_batch !== null
+                ? (int) $b->jumlah_item_batch
+                : (int) ($itemPerPesanan[$b->pesanan_id] ?? 0);
 
             if ($item === 0) {
                 continue;

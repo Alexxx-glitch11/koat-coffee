@@ -124,7 +124,13 @@ class AntreanService
             ])->save();
 
             // dikonfirmasi_at sengaja tidak diubah: itulah yang membuat pesanan ini kembali di depan.
-            $pesanan->forceFill(['status' => Pesanan::STATUS_ANTRE])->save();
+            $masihAdaBatchAktif = PengerjaanPesanan::query()
+                ->where('pesanan_id', $pesanan->id)
+                ->aktif()
+                ->exists();
+            $pesanan->forceFill([
+                'status' => $masihAdaBatchAktif ? Pesanan::STATUS_DIPROSES : Pesanan::STATUS_ANTRE,
+            ])->save();
 
             AuditService::catat(
                 'antrean.lepas',
@@ -172,7 +178,29 @@ class AntreanService
                 'catatan_outlier' => $catatan,
             ])->save();
 
-            $pesanan->forceFill(['status' => Pesanan::STATUS_SELESAI])->save();
+            $totalBatch = max(1, (int) ($pesanan->total_batch ?? 1));
+            if ($pesanan->remake_at !== null || $totalBatch <= 1) {
+                $statusPesananBaru = Pesanan::STATUS_SELESAI;
+            } else {
+                $batchSelesai = PengerjaanPesanan::query()
+                    ->where('pesanan_id', $pesanan->id)
+                    ->where('status', PengerjaanPesanan::STATUS_SELESAI)
+                    ->whereNull('remake_dari_id')
+                    ->distinct()
+                    ->count('batch_ke');
+
+                if ($batchSelesai >= $totalBatch) {
+                    $statusPesananBaru = Pesanan::STATUS_SELESAI;
+                } else {
+                    $masihAdaBatchAktif = PengerjaanPesanan::query()
+                        ->where('pesanan_id', $pesanan->id)
+                        ->aktif()
+                        ->exists();
+                    $statusPesananBaru = $masihAdaBatchAktif ? Pesanan::STATUS_DIPROSES : Pesanan::STATUS_ANTRE;
+                }
+            }
+
+            $pesanan->forceFill(['status' => $statusPesananBaru])->save();
 
             AuditService::catat(
                 'antrean.selesai',
@@ -220,8 +248,14 @@ class AntreanService
             );
         }
 
-        $pesanan = Pesanan::query()
-            ->where('status', Pesanan::STATUS_ANTRE)
+        $kandidat = Pesanan::query()
+            ->where(function ($q): void {
+                $q->where('status', Pesanan::STATUS_ANTRE)
+                    ->orWhere(function ($m): void {
+                        $m->where('status', Pesanan::STATUS_DIPROSES)
+                            ->where('total_batch', '>', 1);
+                    });
+            })
             ->where(function ($q): void {
                 $q->whereHas('detail.menu', fn ($m) => $m->withTrashed()->where('stasiun', Menu::STASIUN_BAR))
                     ->orWhereDoesntHave('detail');
@@ -229,18 +263,35 @@ class AntreanService
             ->orderBy('dikonfirmasi_at')
             ->orderBy('id')
             ->lockForUpdate()
-            ->first();
+            ->get();
 
-        if ($pesanan === null) {
+        $pesanan = null;
+        $batchKe = null;
+
+        foreach ($kandidat as $k) {
+            $batchBerikut = $this->batchTersedia($k);
+            if ($batchBerikut !== null) {
+                $pesanan = $k;
+                $batchKe = $batchBerikut;
+                break;
+            }
+        }
+
+        if ($pesanan === null || $batchKe === null) {
             throw new AturanBisnisException(AturanBisnisException::ANTREAN_KOSONG, 'Tidak ada pesanan dalam antrean.');
         }
 
         // Bila pesanan ini pernah selesai, ia kembali ke antrean sebagai remake.
         $asalRemake = $this->pengerjaanAsalRemake($pesanan);
+        $jumlahItemBatch = $asalRemake !== null
+            ? null
+            : $pesanan->jumlahItemUntukBatch($batchKe);
 
         $pengerjaan = new PengerjaanPesanan();
         $pengerjaan->forceFill([
             'pesanan_id' => $pesanan->id,
+            'batch_ke' => $batchKe,
+            'jumlah_item_batch' => $jumlahItemBatch,
             'barista_id' => $b->id,
             'waktu_mulai' => now(),
             'status' => PengerjaanPesanan::STATUS_DIKERJAKAN,
@@ -257,6 +308,9 @@ class AntreanService
             [
                 'pesanan_id' => $pesanan->id,
                 'pesanan_kode' => $pesanan->kode,
+                'batch_ke' => $batchKe,
+                'total_batch' => max(1, (int) ($pesanan->total_batch ?? 1)),
+                'jumlah_item_batch' => $jumlahItemBatch,
                 'waktu_mulai' => $pengerjaan->waktu_mulai->toDateTimeString(),
                 'remake_dari_id' => $asalRemake?->id,
             ],
@@ -264,6 +318,43 @@ class AntreanService
         );
 
         return $pengerjaan->refresh();
+    }
+
+    /**
+     * Mengembalikan nomor batch (1..total_batch) terkecil yang belum dikerjakan/diselesaikan
+     * untuk pesanan ini, atau null bila seluruh batch sudah diklaim/selesai.
+     */
+    public function batchTersedia(Pesanan $pesanan): ?int
+    {
+        if ($pesanan->remake_at !== null) {
+            if ($pesanan->status !== Pesanan::STATUS_ANTRE) {
+                return null;
+            }
+
+            $adaAktif = PengerjaanPesanan::query()
+                ->where('pesanan_id', $pesanan->id)
+                ->aktif()
+                ->exists();
+
+            return $adaAktif ? null : 1;
+        }
+
+        $totalBatch = max(1, (int) ($pesanan->total_batch ?? 1));
+
+        $batchTerpakai = PengerjaanPesanan::query()
+            ->where('pesanan_id', $pesanan->id)
+            ->whereIn('status', [PengerjaanPesanan::STATUS_DIKERJAKAN, PengerjaanPesanan::STATUS_SELESAI])
+            ->pluck('batch_ke')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+
+        for ($ke = 1; $ke <= $totalBatch; $ke++) {
+            if (! in_array($ke, $batchTerpakai, true)) {
+                return $ke;
+            }
+        }
+
+        return null;
     }
 
     /**

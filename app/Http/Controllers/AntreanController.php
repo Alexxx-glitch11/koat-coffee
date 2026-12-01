@@ -34,16 +34,28 @@ class AntreanController extends Controller
     public function index(): View
     {
         // Urutan FIFO identik dengan AntreanService::klaimDalamTransaksi: dikonfirmasi_at, lalu id.
-        // Hanya pesanan yang memiliki minimal 1 item stasiun Bar yang masuk antrean Barista.
+        // Pesanan multi-batch tetap tampil di antrean menunggu selama masih ada batch yang belum diklaim.
         $antreanFifo = Pesanan::with(['detail.menu'])
-            ->where('status', Pesanan::STATUS_ANTRE)
+            ->where(function ($q): void {
+                $q->where('status', Pesanan::STATUS_ANTRE)
+                    ->orWhere(function ($m): void {
+                        $m->where('status', Pesanan::STATUS_DIPROSES)
+                            ->where('total_batch', '>', 1);
+                    });
+            })
             ->where(function ($q): void {
                 $q->whereHas('detail.menu', fn ($m) => $m->withTrashed()->where('stasiun', Menu::STASIUN_BAR))
                     ->orWhereDoesntHave('detail');
             })
             ->orderBy('dikonfirmasi_at')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->filter(fn (Pesanan $p): bool => $this->antrean->batchTersedia($p) !== null)
+            ->values();
+
+        $batchBerikutPerPesanan = $antreanFifo->mapWithKeys(fn (Pesanan $p): array => [
+            $p->id => $this->antrean->batchTersedia($p),
+        ]);
 
         $sedangDikerjakan = PengerjaanPesanan::with(['pesanan.detail.menu', 'barista'])
             ->aktif()
@@ -53,6 +65,7 @@ class AntreanController extends Controller
 
         return view('antrean.index', [
             'antreanFifo' => $antreanFifo,
+            'batchBerikutPerPesanan' => $batchBerikutPerPesanan,
             'sedangDikerjakan' => $sedangDikerjakan,
             'baristaSiap' => $this->antrean->baristaYangBolehKlaim(),
             'pollingDetik' => (int) config('koat.antrean.polling_detik', 10),

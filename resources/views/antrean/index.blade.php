@@ -85,6 +85,11 @@
                                         #{{ $idx + 1 }}
                                     </span>
                                     <strong class="font-mono text-sm font-extrabold text-[#4d3023]">{{ $p->kode }}</strong>
+                                    @if (($p->total_batch ?? 1) > 1 && isset($batchBerikutPerPesanan[$p->id]))
+                                        <span class="rounded-full bg-[#4d3023] px-2 py-0.5 text-[10px] font-bold text-white">
+                                            Batch {{ $batchBerikutPerPesanan[$p->id] }}/{{ $p->total_batch }}
+                                        </span>
+                                    @endif
                                 </div>
                                 <span class="font-mono text-xs text-[#85868a]">
                                     {{ $p->dikonfirmasi_at?->format('H:i:s') }}
@@ -131,7 +136,15 @@
                     @forelse ($sedangDikerjakan as $p)
                         <article class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
                             <header class="flex items-center justify-between">
-                                <strong class="font-mono text-sm font-extrabold text-[#4d3023]">{{ $p->pesanan?->kode }}</strong>
+                                <div class="flex items-center gap-2">
+                                    <strong class="font-mono text-sm font-extrabold text-[#4d3023]">{{ $p->pesanan?->kode }}</strong>
+                                    @if (($p->pesanan?->total_batch ?? 1) > 1)
+                                        <span class="rounded-full bg-[#4d3023] px-2 py-0.5 text-[10px] font-bold text-white">
+                                            Batch {{ $p->batch_ke }}/{{ $p->pesanan->total_batch }}
+                                            @if ($p->jumlah_item_batch) &middot; {{ $p->jumlah_item_batch }} item @endif
+                                        </span>
+                                    @endif
+                                </div>
                                 <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">{{ __('Proses') }}</span>
                             </header>
 
