@@ -118,6 +118,11 @@
                                         <span class="rounded-full bg-[#fff9f4] border border-[#e5d8ce] px-2.5 py-0.5 text-xs font-bold text-[#4d3023]">
                                             {{ __($k->jabatan?->nama) }} ({{ $k->jabatan?->kode }})
                                         </span>
+                                        @if (($k->jabatan?->kode === 'barista' && $k->bisa_kasir) || ($k->jabatan?->kode === 'kasir' && $k->bisa_bar))
+                                            <span class="mt-1 inline-block rounded-full bg-[#fde8d7] px-2 py-0.5 text-[10px] font-bold text-[#b84b0a]">
+                                                {{ __('Rolling: Kasir + Bar') }}
+                                            </span>
+                                        @endif
                                     </td>
                                     <td class="px-3 py-3">
                                         @if ($k->is_active)
@@ -174,6 +179,14 @@
                                                         <option value="{{ $jab->kode }}" @selected($k->jabatan?->kode === $jab->kode)>{{ __($jab->nama) }}</option>
                                                     @endforeach
                                                 </select>
+                                                <label class="inline-flex items-center gap-1 text-[11px] font-medium text-[#4d3023]">
+                                                    <input type="checkbox" name="bisa_kasir" value="1" @checked($k->bisa_kasir) class="rounded border-[#e5d8ce]">
+                                                    <span>{{ __('Bisa Kasir') }}</span>
+                                                </label>
+                                                <label class="inline-flex items-center gap-1 text-[11px] font-medium text-[#4d3023]">
+                                                    <input type="checkbox" name="bisa_bar" value="1" @checked($k->bisa_bar) class="rounded border-[#e5d8ce]">
+                                                    <span>{{ __('Bisa Bar') }}</span>
+                                                </label>
                                                 <button type="submit" class="rounded-lg bg-[#4d3023] px-2.5 py-1 font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
                                                     {{ __('Simpan Ubah') }}
                                                 </button>

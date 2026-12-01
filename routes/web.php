@@ -9,6 +9,7 @@ use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardKinerjaController;
 use App\Http\Controllers\IzinPulangAwalController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\KlasifikasiController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PenilaianController;
@@ -33,13 +34,15 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'masuk'])->middleware('throttle:5,1')->name('login.proses');
 });
 
-// Layar kiosk bersama di PC kasir: pemilihan nama + PIN dilakukan per aksi di AntreanService.
+// Layar kiosk antrean bar bersama di PC kasir: pemilihan nama + PIN dilakukan per aksi di AntreanService.
 Route::prefix('antrean')->name('antrean.')->group(function () {
     Route::get('/', [AntreanController::class, 'index'])->name('index');
     Route::post('/klaim', [AntreanController::class, 'klaim'])->name('klaim');
     Route::post('/pengerjaan/{pengerjaan}/selesai', [AntreanController::class, 'selesai'])->name('selesai');
     Route::post('/pengerjaan/{pengerjaan}/lepas', [AntreanController::class, 'lepas'])->name('lepas');
 });
+
+Route::get('/kitchen', [KitchenController::class, 'index'])->name('kitchen.index');
 
 // Layar kiosk absensi bersama di PC kasir: pilih nama + PIN.
 Route::prefix('absen')->name('absen.')->group(function () {
@@ -73,6 +76,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('peran:kasir')->prefix('kasir')->name('kasir.')->group(function () {
         Route::get('/', [KasirController::class, 'index'])->name('index');
         Route::post('/pesanan', [KasirController::class, 'simpan'])->name('simpan');
+        Route::get('/pesanan/{pesanan}/struk', [KasirController::class, 'struk'])->name('struk');
         Route::post('/pesanan/{pesanan}/void', [KasirController::class, 'void'])->name('void');
     });
 

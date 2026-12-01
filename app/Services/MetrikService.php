@@ -422,9 +422,11 @@ class MetrikService
         }
 
         return DB::table('detail_pesanan')
-            ->whereIn('pesanan_id', $idPesanan)
-            ->groupBy('pesanan_id')
-            ->selectRaw('pesanan_id, SUM(jumlah) as total')
+            ->join('menu', 'menu.id', '=', 'detail_pesanan.menu_id')
+            ->whereIn('detail_pesanan.pesanan_id', $idPesanan)
+            ->where('menu.stasiun', \App\Models\Menu::STASIUN_BAR)
+            ->groupBy('detail_pesanan.pesanan_id')
+            ->selectRaw('detail_pesanan.pesanan_id, SUM(detail_pesanan.jumlah) as total')
             ->pluck('total', 'pesanan_id')
             ->map(fn ($n) => (int) $n)
             ->all();

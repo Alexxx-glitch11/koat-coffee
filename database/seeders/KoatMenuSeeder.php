@@ -18,10 +18,13 @@ class KoatMenuSeeder extends Seeder
         $namaResmi = array_column($daftarMenu, 0);
 
         foreach ($daftarMenu as [$nama, $kategori, $harga]) {
+            $stasiun = self::tentukanStasiun($nama, $kategori);
+
             Menu::withTrashed()->updateOrCreate(
                 ['nama' => $nama],
                 [
                     'kategori' => $kategori,
+                    'stasiun' => $stasiun,
                     'harga' => $harga,
                     'tersedia' => true,
                     'deleted_at' => null,
@@ -47,6 +50,19 @@ class KoatMenuSeeder extends Seeder
 
         Menu::whereIn('nama', array_diff($menuLama, $namaResmi))->delete();
         Menu::where('nama', 'like', '%(Simulasi)%')->delete();
+    }
+
+    private static function tentukanStasiun(string $nama, string $kategori): string
+    {
+        if (in_array($kategori, ['Noodle', 'Main Course', 'Snack & Bites', 'Sweet Bites'], true)) {
+            return Menu::STASIUN_KITCHEN;
+        }
+
+        if ($kategori === 'Additional & Add Ons' && in_array($nama, ['Sambal Koat', 'Sambal Matah', 'Nasi Putih', 'Telur'], true)) {
+            return Menu::STASIUN_KITCHEN;
+        }
+
+        return Menu::STASIUN_BAR;
     }
 
     /**

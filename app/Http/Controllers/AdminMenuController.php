@@ -42,7 +42,8 @@ class AdminMenuController extends Controller
             $request->user(),
             $data['nama'],
             $data['kategori'],
-            $data['harga']
+            $data['harga'],
+            $data['stasiun'] ?? Menu::STASIUN_BAR
         );
 
         return redirect()->route('admin.menu.index')->with(
@@ -60,7 +61,8 @@ class AdminMenuController extends Controller
             $menu,
             $data['nama'],
             $data['kategori'],
-            $data['harga']
+            $data['harga'],
+            $data['stasiun'] ?? null
         );
 
         return redirect()->route('admin.menu.index')->with(

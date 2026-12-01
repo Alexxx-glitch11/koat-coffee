@@ -26,7 +26,9 @@ class SimpanPesananRequest extends FormRequest
             'items.*.menu_id' => ['required', 'integer'],
             // Nol berarti "tidak dipesan"; selebihnya divalidasi ulang oleh service.
             'items.*.jumlah' => ['nullable', 'integer', 'min:0'],
+            'items.*.catatan' => ['nullable', 'string', 'max:500'],
             'nomor_meja' => ['nullable', 'integer'],
+            'nama_pembeli' => ['nullable', 'string', 'max:100'],
         ];
     }
 

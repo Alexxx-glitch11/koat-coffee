@@ -41,6 +41,8 @@ class UbahKaryawanRequest extends FormRequest
                     Jabatan::KODE_KASIR,
                 ]),
             ],
+            'bisa_kasir' => ['nullable', 'boolean'],
+            'bisa_bar' => ['nullable', 'boolean'],
         ];
     }
 

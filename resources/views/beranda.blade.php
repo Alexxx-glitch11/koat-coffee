@@ -33,7 +33,7 @@
         <div>
             <h2 class="mb-3 text-sm font-bold uppercase tracking-wider text-[#4d3023]">{{ __('Akses Cepat') }}</h2>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                @if (auth()->user()->punyaPeran('kasir'))
+                @if (auth()->user()->bisaAksesKasir())
                     <a href="{{ route('kasir.index') }}"
                        class="koat-card group flex items-center justify-between gap-3 p-5 border border-transparent hover:border-[#ff820c]/40 transition">
                         <div class="flex items-center gap-4 min-w-0">

@@ -6,6 +6,7 @@ use App\Exceptions\AturanBisnisException;
 use App\Models\Absensi;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
+use App\Models\Menu;
 use App\Models\PengerjaanPesanan;
 use App\Models\Pesanan;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -41,7 +42,13 @@ class AntreanService
     {
         return Karyawan::query()
             ->where('is_active', true)
-            ->whereHas('jabatan', fn ($q) => $q->where('kode', Jabatan::KODE_BARISTA))
+            ->where(function ($q): void {
+                $q->whereHas('jabatan', fn ($j) => $j->where('kode', Jabatan::KODE_BARISTA))
+                    ->orWhere(function ($r): void {
+                        $r->where('bisa_bar', true)
+                            ->whereHas('jabatan', fn ($j) => $j->where('kode', Jabatan::KODE_KASIR));
+                    });
+            })
             ->whereHas('absensi', fn ($q) => $q->terbuka())
             ->whereDoesntHave('pengerjaanPesanan', fn ($q) => $q->aktif())
             ->orderBy('nama')
@@ -215,6 +222,10 @@ class AntreanService
 
         $pesanan = Pesanan::query()
             ->where('status', Pesanan::STATUS_ANTRE)
+            ->where(function ($q): void {
+                $q->whereHas('detail.menu', fn ($m) => $m->withTrashed()->where('stasiun', Menu::STASIUN_BAR))
+                    ->orWhereDoesntHave('detail');
+            })
             ->orderBy('dikonfirmasi_at')
             ->orderBy('id')
             ->lockForUpdate()
@@ -278,7 +289,7 @@ class AntreanService
             );
         }
 
-        if (! $barista->punyaPeran(Jabatan::KODE_BARISTA)) {
+        if (! $barista->bisaAksesBar()) {
             throw new AturanBisnisException(
                 AturanBisnisException::PERAN_TIDAK_SESUAI,
                 'Hanya barista yang boleh mengambil pesanan.'

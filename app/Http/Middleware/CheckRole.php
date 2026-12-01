@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Jabatan;
 use App\Models\Karyawan;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,7 +19,14 @@ class CheckRole
     {
         $user = $request->user();
 
-        if (! $user instanceof Karyawan || ! $user->punyaPeran(...$peran)) {
+        if (! $user instanceof Karyawan) {
+            abort(403, 'Anda tidak memiliki akses ke halaman ini.');
+        }
+
+        $lolos = $user->punyaPeran(...$peran)
+            || (in_array(Jabatan::KODE_KASIR, $peran, true) && $user->bisaAksesKasir());
+
+        if (! $lolos) {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 

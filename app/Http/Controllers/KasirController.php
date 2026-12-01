@@ -43,18 +43,32 @@ class KasirController extends Controller
         // Baris berjumlah 0 hanya berarti "tidak dipesan"; harga tidak pernah diterima dari klien.
         $items = collect($data['items'])
             ->filter(fn (array $baris): bool => (int) ($baris['jumlah'] ?? 0) > 0)
-            ->map(fn (array $baris): array => ['menu_id' => $baris['menu_id'], 'jumlah' => $baris['jumlah']])
+            ->map(fn (array $baris): array => [
+                'menu_id' => $baris['menu_id'],
+                'jumlah' => $baris['jumlah'],
+                'catatan' => $baris['catatan'] ?? null,
+            ])
             ->values()
             ->all();
 
         $nomorMeja = isset($data['nomor_meja']) ? (int) $data['nomor_meja'] : null;
+        $namaPembeli = $data['nama_pembeli'] ?? null;
 
-        $pesanan = $this->pesanan->buatDariKasir($request->user(), $items, $nomorMeja);
+        $pesanan = $this->pesanan->buatDariKasir($request->user(), $items, $nomorMeja, $namaPembeli);
 
-        return redirect()->route('kasir.index')->with(
-            'sukses',
-            "Pesanan {$pesanan->kode} tersimpan dan masuk antrean. Total Rp ".number_format((float) $pesanan->total, 0, ',', '.').'.'
-        );
+        return redirect()->route('kasir.index')
+            ->with('sukses', "Pesanan {$pesanan->kode} tersimpan dan masuk antrean. Total Rp ".number_format((float) $pesanan->total, 0, ',', '.').'.')
+            ->with('pesanan_terakhir_id', $pesanan->id);
+    }
+
+    public function struk(Request $request, Pesanan $pesanan): View
+    {
+        $pesanan->load(['detail.menu', 'kasir']);
+
+        return view('kasir.struk', [
+            'pesanan' => $pesanan,
+            'bagian' => $request->query('bagian') === 'dapur' ? 'dapur' : 'pembeli',
+        ]);
     }
 
     public function void(VoidPesananRequest $request, Pesanan $pesanan): RedirectResponse

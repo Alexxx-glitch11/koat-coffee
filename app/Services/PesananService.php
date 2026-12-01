@@ -28,7 +28,7 @@ class PesananService
      * @param  array<int, array{menu_id: int|string, jumlah: int|string, catatan?: ?string}>  $items
      *         Harga di dalam $items diabaikan: selalu dihitung dari tabel menu.
      */
-    public function buatDariKasir(Karyawan $kasir, array $items, ?int $nomorMeja = null): Pesanan
+    public function buatDariKasir(Karyawan $kasir, array $items, ?int $nomorMeja = null, ?string $namaPembeli = null): Pesanan
     {
         $this->wajibPeran($kasir, [Jabatan::KODE_KASIR]);
 
@@ -39,16 +39,20 @@ class PesananService
             );
         }
 
+        $namaPembeliBersih = $namaPembeli !== null ? trim($namaPembeli) : '';
+        $namaPembeliFinal = $namaPembeliBersih !== '' ? mb_substr($namaPembeliBersih, 0, 100) : null;
+
         $baris = $this->validasiItems($items);
         $totalSen = array_sum(array_column($baris, 'subtotal_sen'));
 
-        return DB::transaction(function () use ($kasir, $baris, $totalSen, $nomorMeja): Pesanan {
+        return DB::transaction(function () use ($kasir, $baris, $totalSen, $nomorMeja, $namaPembeliFinal): Pesanan {
             $pesanan = new Pesanan();
             $pesanan->fill([
                 'kode' => (string) Str::uuid(), // sementara; diganti setelah id diketahui
                 'kasir_id' => $kasir->id,
                 'sumber' => Pesanan::SUMBER_KASIR,
                 'nomor_meja' => $nomorMeja,
+                'nama_pembeli' => $namaPembeliFinal,
                 'total' => $this->uang($totalSen),
             ]);
             $pesanan->forceFill([
@@ -183,7 +187,12 @@ class PesananService
      */
     private function wajibPeran(Karyawan $pelaku, array $kodeJabatan): void
     {
-        if (! $pelaku->is_active || ! $pelaku->punyaPeran(...$kodeJabatan)) {
+        $lolos = $pelaku->is_active && (
+            $pelaku->punyaPeran(...$kodeJabatan)
+            || (in_array(Jabatan::KODE_KASIR, $kodeJabatan, true) && $pelaku->bisaAksesKasir())
+        );
+
+        if (! $lolos) {
             throw new AturanBisnisException(
                 AturanBisnisException::PERAN_TIDAK_SESUAI,
                 'Karyawan ini tidak berhak melakukan tindakan tersebut.'

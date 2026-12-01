@@ -10,9 +10,12 @@ class Menu extends Model
 {
     use SoftDeletes;
 
+    public const STASIUN_BAR = 'bar';
+    public const STASIUN_KITCHEN = 'kitchen';
+
     protected $table = 'menu';
 
-    protected $fillable = ['nama', 'kategori', 'harga', 'tersedia'];
+    protected $fillable = ['nama', 'kategori', 'stasiun', 'harga', 'tersedia'];
 
     protected function casts(): array
     {

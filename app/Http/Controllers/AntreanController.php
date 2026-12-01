@@ -8,6 +8,7 @@ use App\Http\Requests\LepasAntreanRequest;
 use App\Http\Requests\SelesaiAntreanRequest;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
+use App\Models\Menu;
 use App\Models\PengerjaanPesanan;
 use App\Models\Pesanan;
 use App\Services\AntreanService;
@@ -33,8 +34,13 @@ class AntreanController extends Controller
     public function index(): View
     {
         // Urutan FIFO identik dengan AntreanService::klaimDalamTransaksi: dikonfirmasi_at, lalu id.
+        // Hanya pesanan yang memiliki minimal 1 item stasiun Bar yang masuk antrean Barista.
         $antreanFifo = Pesanan::with(['detail.menu'])
             ->where('status', Pesanan::STATUS_ANTRE)
+            ->where(function ($q): void {
+                $q->whereHas('detail.menu', fn ($m) => $m->withTrashed()->where('stasiun', Menu::STASIUN_BAR))
+                    ->orWhereDoesntHave('detail');
+            })
             ->orderBy('dikonfirmasi_at')
             ->orderBy('id')
             ->get();

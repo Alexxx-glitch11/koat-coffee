@@ -112,8 +112,8 @@
                                 <span x-show="sidebarBuka" x-transition class="truncate">{{ __('Beranda') }}</span>
                             </a>
 
-                            {{-- Kasir POS (Khusus Kasir) --}}
-                            @if (auth()->user()->punyaPeran('kasir'))
+                            {{-- Kasir POS (Kasir atau Barista Rolling) --}}
+                            @if (auth()->user()->bisaAksesKasir())
                                 <a href="{{ route('kasir.index') }}"
                                    title="{{ __('Kasir POS') }}"
                                    class="flex items-center gap-3 rounded-[26px] px-3.5 py-2.5 text-sm font-semibold transition {{ request()->routeIs('kasir.*') ? 'bg-[#ff820c] text-white shadow-[0_4px_12px_rgba(255,130,12,0.3)]' : 'text-[#343233] hover:bg-[#fff0e6] hover:text-[#b84b0a]' }}">
@@ -124,8 +124,8 @@
                                 </a>
                             @endif
 
-                            {{-- Catat Remake (Khusus Kasir) --}}
-                            @if (auth()->user()->punyaPeran('kasir'))
+                            {{-- Catat Remake (Kasir atau Barista Rolling) --}}
+                            @if (auth()->user()->bisaAksesKasir())
                                 <a href="{{ route('remake.index') }}"
                                    title="{{ __('Remake') }}"
                                    class="flex items-center gap-3 rounded-[26px] px-3.5 py-2.5 text-sm font-semibold transition {{ request()->routeIs('remake.*') ? 'bg-[#ff820c] text-white shadow-[0_4px_12px_rgba(255,130,12,0.3)]' : 'text-[#343233] hover:bg-[#fff0e6] hover:text-[#b84b0a]' }}">

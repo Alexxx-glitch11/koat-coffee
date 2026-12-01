@@ -23,20 +23,23 @@ class MenuService
         Karyawan $pelaku,
         string $nama,
         string $kategori,
-        mixed $harga
+        mixed $harga,
+        string $stasiun = Menu::STASIUN_BAR
     ): Menu {
         $this->wajibAdmin($pelaku);
 
         $namaBersih = $this->namaValid($nama);
         $kategoriInput = $this->kategoriValid($kategori);
         $hargaBulat = $this->hargaValid($harga);
+        $stasiunFinal = $stasiun === Menu::STASIUN_KITCHEN ? Menu::STASIUN_KITCHEN : Menu::STASIUN_BAR;
 
-        return DB::transaction(function () use ($pelaku, $namaBersih, $kategoriInput, $hargaBulat): Menu {
+        return DB::transaction(function () use ($pelaku, $namaBersih, $kategoriInput, $hargaBulat, $stasiunFinal): Menu {
             $kategoriFinal = $this->normalisasiKategori($kategoriInput);
 
             $menu = Menu::create([
                 'nama' => $namaBersih,
                 'kategori' => $kategoriFinal,
+                'stasiun' => $stasiunFinal,
                 'harga' => $hargaBulat,
                 'tersedia' => true,
             ]);
@@ -63,7 +66,8 @@ class MenuService
         Menu $menu,
         string $nama,
         string $kategori,
-        mixed $harga
+        mixed $harga,
+        ?string $stasiun = null
     ): Menu {
         $this->wajibAdmin($pelaku);
 
@@ -71,7 +75,7 @@ class MenuService
         $kategoriInput = $this->kategoriValid($kategori);
         $hargaBulat = $this->hargaValid($harga);
 
-        return DB::transaction(function () use ($pelaku, $menu, $namaBersih, $kategoriInput, $hargaBulat): Menu {
+        return DB::transaction(function () use ($pelaku, $menu, $namaBersih, $kategoriInput, $hargaBulat, $stasiun): Menu {
             $terkunci = Menu::query()->whereKey($menu->getKey())->lockForUpdate()->first();
 
             if ($terkunci === null) {
@@ -82,6 +86,9 @@ class MenuService
             }
 
             $kategoriFinal = $this->normalisasiKategori($kategoriInput);
+            $stasiunFinal = $stasiun !== null
+                ? ($stasiun === Menu::STASIUN_KITCHEN ? Menu::STASIUN_KITCHEN : Menu::STASIUN_BAR)
+                : ($terkunci->stasiun ?? Menu::STASIUN_BAR);
 
             $sebelum = [
                 'nama' => $terkunci->nama,

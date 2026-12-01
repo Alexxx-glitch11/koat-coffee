@@ -24,7 +24,7 @@ class Pesanan extends Model
     protected $table = 'pesanan';
 
     // status, dikonfirmasi_*, void_*, remake_*: hanya lewat service alur pesanan (forceFill di dalam transaksi).
-    protected $fillable = ['kode', 'kasir_id', 'sumber', 'kode_eksternal', 'nomor_meja', 'total'];
+    protected $fillable = ['kode', 'kasir_id', 'sumber', 'kode_eksternal', 'nomor_meja', 'nama_pembeli', 'total'];
 
     protected function casts(): array
     {

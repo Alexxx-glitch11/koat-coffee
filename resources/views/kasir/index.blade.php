@@ -25,6 +25,24 @@
             </span>
         </div>
 
+        @if (session('pesanan_terakhir_id'))
+            <div class="koat-card px-6 py-3.5 border border-[#ff820c]/40 bg-[#fff9f4] flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs sm:text-sm font-bold text-[#4d3023]">
+                    {{ __('Pesanan terbaru siap dicetak untuk pembeli atau dapur.') }}
+                </span>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('kasir.struk', session('pesanan_terakhir_id')) }}"
+                       class="rounded-xl bg-[#ff7900] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#e56d00] transition">
+                        {{ __('Cetak Struk') }}
+                    </a>
+                    <a href="{{ route('kasir.struk', ['pesanan' => session('pesanan_terakhir_id'), 'bagian' => 'dapur']) }}"
+                       class="rounded-xl border border-[#e5d8ce] bg-white px-4 py-1.5 text-xs font-bold text-[#4d3023] hover:border-[#ff7900] transition">
+                        {{ __('Tiket Dapur') }}
+                    </a>
+                </div>
+            </div>
+        @endif
+
         <div class="grid gap-6 lg:grid-cols-12 items-start">
             {{-- Kolom Kiri (8/12): Katalog Menu. Total di layar hanya perkiraan; server menghitung ulang dari tabel menu. --}}
             <section class="lg:col-span-8 koat-card p-6 border border-[#f5e7dc]"
@@ -60,35 +78,51 @@
                             <h3 class="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#ff7900]">{{ $kategori }}</h3>
                             <div class="grid gap-2.5 sm:grid-cols-2">
                                 @foreach ($daftar as $m)
-                                    <div class="flex items-center justify-between gap-3 rounded-2xl border border-[#efe3da] bg-white px-4 py-3 transition hover:border-[#ff820c]/50 {{ $loop->last && $loop->count % 2 === 1 ? 'sm:col-span-2' : '' }}">
-                                        <label for="menu-{{ $m->id }}" class="min-w-0 flex-1 cursor-pointer">
-                                            <span class="block truncate text-sm font-bold text-[#4d3023]">{{ $m->nama }}</span>
-                                            <span class="block text-xs font-medium text-[#85868a]">Rp {{ number_format((float) $m->harga, 0, ',', '.') }}</span>
-                                        </label>
+                                    <div class="rounded-2xl border border-[#efe3da] bg-white px-4 py-3 transition hover:border-[#ff820c]/50 {{ $loop->last && $loop->count % 2 === 1 ? 'sm:col-span-2' : '' }}">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <label for="menu-{{ $m->id }}" class="min-w-0 flex-1 cursor-pointer">
+                                                <span class="flex items-center gap-1.5 truncate text-sm font-bold text-[#4d3023]">
+                                                    <span class="truncate">{{ $m->nama }}</span>
+                                                    @if (($m->stasiun ?? 'bar') === 'kitchen')
+                                                        <span class="shrink-0 rounded-full bg-[#fde8d7] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#b84b0a]">Kitchen</span>
+                                                    @endif
+                                                </span>
+                                                <span class="block text-xs font-medium text-[#85868a]">Rp {{ number_format((float) $m->harga, 0, ',', '.') }}</span>
+                                            </label>
 
-                                        <input type="hidden" name="items[{{ $m->id }}][menu_id]" value="{{ $m->id }}">
+                                            <input type="hidden" name="items[{{ $m->id }}][menu_id]" value="{{ $m->id }}">
 
-                                        <div class="inline-flex items-center rounded-xl border border-[#e8dcd3] bg-[#fff9f4] px-1 py-0.5 shrink-0">
-                                            <button type="button"
-                                                    @click="ubah({{ $m->id }}, -1)"
-                                                    aria-label="{{ __('Kurangi :nama', ['nama' => $m->nama]) }}"
-                                                    class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#85868a] hover:bg-[#fde8d7] hover:text-[#4d3023] transition cursor-pointer">
-                                                &minus;
-                                            </button>
-                                            <input id="menu-{{ $m->id }}"
-                                                   type="number"
-                                                   min="0"
-                                                   max="99"
-                                                   inputmode="numeric"
-                                                   name="items[{{ $m->id }}][jumlah]"
-                                                   x-model.number="jumlah[{{ $m->id }}]"
-                                                   class="w-10 border-0 bg-transparent p-0 text-center font-mono text-sm font-bold text-[#4d3023] focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-                                            <button type="button"
-                                                    @click="ubah({{ $m->id }}, 1)"
-                                                    aria-label="{{ __('Tambah :nama', ['nama' => $m->nama]) }}"
-                                                    class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#ff7900] hover:bg-[#fde8d7] transition cursor-pointer">
-                                                +
-                                            </button>
+                                            <div class="inline-flex items-center rounded-xl border border-[#e8dcd3] bg-[#fff9f4] px-1 py-0.5 shrink-0">
+                                                <button type="button"
+                                                        @click="ubah({{ $m->id }}, -1)"
+                                                        aria-label="{{ __('Kurangi :nama', ['nama' => $m->nama]) }}"
+                                                        class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#85868a] hover:bg-[#fde8d7] hover:text-[#4d3023] transition cursor-pointer">
+                                                    &minus;
+                                                </button>
+                                                <input id="menu-{{ $m->id }}"
+                                                       type="number"
+                                                       min="0"
+                                                       max="99"
+                                                       inputmode="numeric"
+                                                       name="items[{{ $m->id }}][jumlah]"
+                                                       x-model.number="jumlah[{{ $m->id }}]"
+                                                       class="w-10 border-0 bg-transparent p-0 text-center font-mono text-sm font-bold text-[#4d3023] focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <button type="button"
+                                                        @click="ubah({{ $m->id }}, 1)"
+                                                        aria-label="{{ __('Tambah :nama', ['nama' => $m->nama]) }}"
+                                                        class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-[#ff7900] hover:bg-[#fde8d7] transition cursor-pointer">
+                                                    +
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div x-show="(parseInt(jumlah[{{ $m->id }}]) || 0) > 0" x-cloak class="mt-2 pt-2 border-t border-[#f0e2d6]">
+                                            <input type="text"
+                                                   name="items[{{ $m->id }}][catatan]"
+                                                   value="{{ old("items.{$m->id}.catatan") }}"
+                                                   maxlength="500"
+                                                   placeholder="{{ __('Catatan (Level 1-3, Less Sugar, Less Ice...)') }}"
+                                                   class="w-full rounded-xl border border-[#e5d8ce] bg-[#fff9f4] px-3 py-1.5 text-xs text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:bg-white focus:outline-none">
                                         </div>
                                     </div>
                                 @endforeach
@@ -98,9 +132,22 @@
                         <p class="text-sm text-[#85868a]">{{ __('Belum ada menu yang tersedia.') }}</p>
                     @endforelse
 
-                    {{-- Baris Nomor Meja & Perkiraan Total --}}
+                    {{-- Baris Nama Pembeli, Nomor Meja & Perkiraan Total --}}
                     <div class="grid gap-3 sm:grid-cols-12 items-end pt-2 border-t border-[#f0e2d6]">
-                        <div class="sm:col-span-5">
+                        <div class="sm:col-span-4">
+                            <label for="nama_pembeli" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1.5">
+                                {{ __('Nama Pembeli (Opsional)') }}
+                            </label>
+                            <input id="nama_pembeli"
+                                   name="nama_pembeli"
+                                   type="text"
+                                   maxlength="100"
+                                   value="{{ old('nama_pembeli') }}"
+                                   placeholder="{{ __('Contoh: Budi') }}"
+                                   class="w-full rounded-2xl border border-[#e5d8ce] bg-[#f7f3f0] px-4 py-2.5 text-sm font-medium text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
+                        </div>
+
+                        <div class="sm:col-span-3">
                             <label for="nomor_meja" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1.5">
                                 {{ __('Nomor Meja (Opsional)') }}
                             </label>
@@ -114,7 +161,7 @@
                                    class="w-full rounded-2xl border border-[#e5d8ce] bg-[#f7f3f0] px-4 py-2.5 text-sm font-medium text-[#4d3023] placeholder-[#85868a] focus:border-[#ff820c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ff820c]/20">
                         </div>
 
-                        <div class="sm:col-span-7 rounded-2xl bg-[#fde8d7]/70 px-5 py-2.5">
+                        <div class="sm:col-span-5 rounded-2xl bg-[#fde8d7]/70 px-5 py-2.5">
                             <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#85868a]">{{ __('Perkiraan Total') }}</span>
                             <strong class="text-xl sm:text-2xl font-extrabold font-mono text-[#4d3023]" x-text="'Rp ' + total().toLocaleString('id-ID')">Rp 0</strong>
                         </div>
@@ -159,14 +206,26 @@
                             </header>
                             <p class="mt-1 text-xs text-[#85868a] font-mono">
                                 {{ $p->created_at->format('H:i') }}
+                                @if ($p->nama_pembeli) &middot; <span class="font-bold text-[#4d3023]">{{ $p->nama_pembeli }}</span> @endif
                                 @if ($p->nomor_meja) &middot; <span class="font-bold text-[#4d3023]">{{ __('Meja') }} {{ $p->nomor_meja }}</span> @endif
                                 &middot; <span class="font-bold text-[#4d3023]">Rp {{ number_format((float) $p->total, 0, ',', '.') }}</span>
                             </p>
                             <ul class="mt-2 space-y-0.5 text-xs text-[#4d3023]">
                                 @foreach ($p->detail as $d)
-                                    <li><strong class="text-[#ff7900]">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}</li>
+                                    <li>
+                                        <strong class="text-[#ff7900]">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}
+                                        @if ($d->catatan)
+                                            <span class="text-[#85868a] italic">({{ $d->catatan }})</span>
+                                        @endif
+                                    </li>
                                 @endforeach
                             </ul>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                <a href="{{ route('kasir.struk', $p) }}"
+                                   class="rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 text-[11px] font-bold text-[#4d3023] hover:border-[#ff7900] hover:text-[#ff7900] transition">
+                                    {{ __('Cetak Struk') }}
+                                </a>
+                            </div>
 
                             @if ($p->status === \App\Models\Pesanan::STATUS_VOID)
                                 <p class="mt-2 text-xs font-medium text-red-700 bg-red-50 p-2 rounded-xl border border-red-200">

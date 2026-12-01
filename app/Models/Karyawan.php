@@ -24,6 +24,8 @@ class Karyawan extends Authenticatable
         return [
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'bisa_kasir' => 'boolean',
+            'bisa_bar' => 'boolean',
             'pin_attempts' => 'integer',
             'pin_locked_until' => 'datetime',
         ];
@@ -42,6 +44,22 @@ class Karyawan extends Authenticatable
         }
 
         return in_array($jabatan->kode, $kode, true);
+    }
+
+    public function bisaAksesKasir(): bool
+    {
+        return $this->is_active && (
+            $this->punyaPeran(Jabatan::KODE_KASIR)
+            || ($this->punyaPeran(Jabatan::KODE_BARISTA) && (bool) $this->bisa_kasir)
+        );
+    }
+
+    public function bisaAksesBar(): bool
+    {
+        return $this->is_active && (
+            $this->punyaPeran(Jabatan::KODE_BARISTA)
+            || ($this->punyaPeran(Jabatan::KODE_KASIR) && (bool) $this->bisa_bar)
+        );
     }
 
     public function jabatan(): BelongsTo

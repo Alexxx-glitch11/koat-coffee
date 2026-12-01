@@ -20,6 +20,7 @@ class SimpanMenuRequest extends FormRequest
         return [
             'nama' => ['required', 'string', 'max:255'],
             'kategori' => ['required', 'string', 'max:255'],
+            'stasiun' => ['nullable', 'string', 'in:bar,kitchen'],
             'harga' => ['required', 'integer', 'min:1', 'max:'.MenuService::MAKS_HARGA, 'regex:/^\d+\z/'],
         ];
     }

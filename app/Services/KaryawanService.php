@@ -97,7 +97,9 @@ class KaryawanService
         Karyawan $karyawan,
         string $nama,
         string $email,
-        string $kodeJabatan
+        string $kodeJabatan,
+        ?bool $bisaKasir = null,
+        ?bool $bisaBar = null
     ): Karyawan {
         $this->wajibAdmin($pelaku);
 
@@ -106,7 +108,7 @@ class KaryawanService
         $jabatanBaru = $this->muatJabatan($kodeJabatan);
 
         try {
-            return DB::transaction(function () use ($pelaku, $karyawan, $nama, $email, $jabatanBaru): Karyawan {
+            return DB::transaction(function () use ($pelaku, $karyawan, $nama, $email, $jabatanBaru, $bisaKasir, $bisaBar): Karyawan {
                 // Kunci gabungan baris target dan semua admin aktif dalam SATU kueri berurutan ID naik
                 // agar dua admin yang saling menurunkan jabatan atau menonaktifkan secara serentak tidak deadlock.
                 $barisTerkunci = $this->kunciTargetDanSemuaAdminAktif($karyawan);
@@ -163,6 +165,8 @@ class KaryawanService
                 ]);
                 $terkunci->forceFill([
                     'jabatan_id' => $jabatanBaru->id,
+                    'bisa_kasir' => $bisaKasir !== null ? $bisaKasir : (bool) $terkunci->bisa_kasir,
+                    'bisa_bar' => $bisaBar !== null ? $bisaBar : (bool) $terkunci->bisa_bar,
                 ])->save();
 
                 $sesudah = [

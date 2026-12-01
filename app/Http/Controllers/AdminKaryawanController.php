@@ -68,7 +68,9 @@ class AdminKaryawanController extends Controller
             $karyawan,
             $data['nama'],
             $data['email'],
-            $data['jabatan_kode']
+            $data['jabatan_kode'],
+            $request->boolean('bisa_kasir'),
+            $request->boolean('bisa_bar')
         );
 
         return redirect()->route('admin.karyawan.index')->with(

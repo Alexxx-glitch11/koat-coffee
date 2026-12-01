@@ -94,7 +94,12 @@
                             @forelse ($daftarMenu as $m)
                                 <tr x-show="cari === '' || '{{ strtolower($m->nama.' '.$m->kategori) }}'.includes(cari.toLowerCase())"
                                     class="hover:bg-[#fff9f4]/70 transition">
-                                    <td class="px-3 py-3 font-bold text-[#4d3023]">{{ $m->nama }}</td>
+                                    <td class="px-3 py-3 font-bold text-[#4d3023]">
+                                        {{ $m->nama }}
+                                        <span class="ml-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase {{ ($m->stasiun ?? 'bar') === 'kitchen' ? 'bg-[#fde8d7] text-[#b84b0a]' : 'bg-stone-100 text-stone-700' }}">
+                                            {{ ($m->stasiun ?? 'bar') === 'kitchen' ? 'Kitchen' : 'Bar' }}
+                                        </span>
+                                    </td>
                                     <td class="px-3 py-3">
                                         <span class="rounded-full bg-[#fff9f4] border border-[#e5d8ce] px-2.5 py-0.5 text-xs font-bold text-[#4d3023]">
                                             {{ $m->kategori }}
@@ -120,6 +125,11 @@
                                             <input name="harga" type="number" min="1" max="99999999" step="1" required value="{{ (int) round((float) $m->harga) }}"
                                                    aria-label="{{ __('Harga :nama', ['nama' => $m->nama]) }}"
                                                    class="w-24 rounded-xl border border-[#e5d8ce] bg-white px-2.5 py-1 font-mono text-[#4d3023]">
+                                            <select name="stasiun" aria-label="{{ __('Stasiun :nama', ['nama' => $m->nama]) }}"
+                                                    class="rounded-xl border border-[#e5d8ce] bg-white px-2 py-1 text-[#4d3023]">
+                                                <option value="bar" @selected(($m->stasiun ?? 'bar') === 'bar')>Bar</option>
+                                                <option value="kitchen" @selected(($m->stasiun ?? 'bar') === 'kitchen')>Kitchen</option>
+                                            </select>
                                             <button type="submit" class="rounded-xl bg-[#4d3023] px-3 py-1 font-bold text-white hover:bg-[#3b2319] transition cursor-pointer">
                                                 {{ __('Simpan') }}
                                             </button>
@@ -179,6 +189,14 @@
                         <input id="buat-menu-harga" name="harga" type="number" min="1" max="99999999" step="1" inputmode="numeric" required value="{{ old('harga') }}"
                                placeholder="18000"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
+                    </div>
+                    <div>
+                        <label for="buat-menu-stasiun" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Stasiun Produksi') }}</label>
+                        <select id="buat-menu-stasiun" name="stasiun"
+                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
+                            <option value="bar" @selected(old('stasiun', 'bar') === 'bar')>Bar (Minuman)</option>
+                            <option value="kitchen" @selected(old('stasiun') === 'kitchen')>Kitchen (Makanan)</option>
+                        </select>
                     </div>
                     <button type="submit"
                             class="w-full rounded-2xl bg-[#ff7900] py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(255,121,0,0.28)] hover:bg-[#e56d00] transition cursor-pointer">
