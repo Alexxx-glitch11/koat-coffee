@@ -15,9 +15,15 @@
                     {{ __('Pesanan berstatus selesai dalam :menit menit terakhir yang dapat dikembalikan ke antrean bar untuk dibuat ulang.', ['menit' => $batasMenit]) }}
                 </p>
             </div>
-            <span class="rounded-full bg-[#fde8d7] px-4 py-1.5 text-xs font-extrabold text-[#b84b0a]">
-                {{ __('Total:') }} {{ $pesananSelesai->count() }}
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-[#fff9f4] border border-[#f0e2d6] px-3.5 py-1.5 text-xs font-bold text-[#4d3023]">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    {{ __('Operator:') }} {{ $operatorAktif->nama }}
+                </span>
+                <span class="rounded-full bg-[#fde8d7] px-4 py-1.5 text-xs font-extrabold text-[#b84b0a]">
+                    {{ __('Total:') }} {{ $pesananSelesai->count() }}
+                </span>
+            </div>
         </div>
 
         @if ($errors->any())

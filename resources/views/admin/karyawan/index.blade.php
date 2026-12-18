@@ -101,6 +101,9 @@
                         </thead>
                         <tbody class="divide-y divide-[#f0e2d6]">
                             @forelse ($daftarKaryawan as $k)
+                                @php
+                                    $bolehKelolaBaris = ($adalahAdmin ?? false) || in_array($k->jabatan?->kode, \App\Services\KaryawanService::JABATAN_KELOLA_MANAJER, true);
+                                @endphp
                                 <tr x-show="cari === '' || '{{ strtolower($k->nama.' '.$k->email) }}'.includes(cari.toLowerCase())"
                                     class="hover:bg-[#fff9f4]/70 transition">
                                     <td class="px-3 py-3">
@@ -111,6 +114,11 @@
                                             <div>
                                                 <div class="font-bold text-[#4d3023]">{{ $k->nama }}</div>
                                                 <div class="font-mono text-[11px] text-[#85868a]">{{ $k->email }}</div>
+                                                @if ($k->google_id !== null)
+                                                    <span class="mt-0.5 inline-block rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                                                        {{ __('Google tertaut') }}
+                                                    </span>
+                                                @endif
                                             </div>
                                         </div>
                                     </td>
@@ -142,7 +150,11 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-3">
-                                        @if ($k->is_active)
+                                        @if (! $bolehKelolaBaris)
+                                            <span class="rounded-full bg-[#fff9f4] border border-[#e5d8ce] px-2.5 py-0.5 text-[11px] font-semibold text-[#85868a]">
+                                                {{ __('Dikelola Admin') }}
+                                            </span>
+                                        @elseif ($k->is_active)
                                             <form method="POST" action="{{ route('admin.karyawan.nonaktifkan', $k) }}" class="inline">
                                                 @csrf
                                                 <button type="submit"
@@ -161,6 +173,7 @@
                                         @endif
                                     </td>
                                 </tr>
+                                @if ($bolehKelolaBaris)
                                 <tr x-show="cari === '' || '{{ strtolower($k->nama.' '.$k->email) }}'.includes(cari.toLowerCase())"
                                     class="bg-[#fff9f4]/60">
                                     <td colspan="5" class="px-3 py-2.5">
@@ -216,6 +229,7 @@
                                         </div>
                                     </td>
                                 </tr>
+                                @endif
                             @empty
                                 <tr>
                                     <td colspan="5" class="px-3 py-6 text-center text-sm text-[#85868a]">{{ __('Belum ada data karyawan.') }}</td>
@@ -242,8 +256,9 @@
                     <div>
                         <label for="buat-email" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Email') }}</label>
                         <input id="buat-email" name="email" type="email" maxlength="255" required value="{{ old('email') }}"
-                               placeholder="nama@koat.local"
+                               placeholder="nama@gmail.com"
                                class="w-full rounded-2xl border border-[#e5d8ce] bg-white px-3.5 py-2.5 text-sm text-[#4d3023]">
+                        <p class="mt-1 text-[11px] text-[#85868a]">{{ __('Email yang didaftarkan dapat langsung digunakan untuk Masuk dengan Google.') }}</p>
                     </div>
                     <div>
                         <label for="buat-jabatan" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#85868a] mb-1">{{ __('Jabatan') }}</label>

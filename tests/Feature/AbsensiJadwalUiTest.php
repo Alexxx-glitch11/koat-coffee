@@ -92,6 +92,11 @@ class AbsensiJadwalUiTest extends TestCase
         $absensi->refresh();
         $this->assertNotNull($absensi->waktu_pulang);
         $this->assertFalse($absensi->pulang_awal);
+
+        $this->get('/absen')
+            ->assertOk()
+            ->assertSee('Masuk 08:05')
+            ->assertSee('Pulang 16:05');
     }
 
     public function test_kiosk_absen_pin_salah_ditolak_dan_menaikkan_percobaan(): void

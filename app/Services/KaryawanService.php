@@ -12,14 +12,19 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Pengelolaan data induk karyawan oleh admin (R11-1, R11-2).
+ * Pengelolaan data induk karyawan oleh admin dan manajer (R11-1, R11-2).
  *
- * Setiap metode publik memeriksa pelaku lebih dulu (harus Karyawan aktif berjabatan admin).
- * Seluruh penulisan dijalankan di dalam DB::transaction dan dicatat ke audit log TANPA
- * pernah menyertakan kata sandi maupun PIN dalam bentuk apa pun.
+ * Setiap metode publik memeriksa pelaku lebih dulu (Admin untuk semua jabatan; Manajer terbatas pada
+ * Kasir dan Barista). Seluruh penulisan dijalankan di dalam DB::transaction dan dicatat ke audit log
+ * TANPA pernah menyertakan kata sandi maupun PIN dalam bentuk apa pun.
  */
 class KaryawanService
 {
+    public const JABATAN_KELOLA_MANAJER = [
+        Jabatan::KODE_BARISTA,
+        Jabatan::KODE_KASIR,
+    ];
+
     private const JABATAN_VALID = [
         Jabatan::KODE_ADMIN,
         Jabatan::KODE_MANAJER,
@@ -38,11 +43,12 @@ class KaryawanService
         string $kodeJabatan,
         string $sandi
     ): Karyawan {
-        $this->wajibAdmin($pelaku);
+        $this->wajibPengelolaKaryawan($pelaku);
 
         $nama = $this->namaValid($nama);
         $email = $this->emailValid($email);
         $jabatan = $this->muatJabatan($kodeJabatan);
+        $this->wajibBolehKelolaJabatan($pelaku, $jabatan->kode);
         $this->validasiSandi($sandi);
 
         try {
@@ -101,11 +107,12 @@ class KaryawanService
         ?bool $bisaKasir = null,
         ?bool $bisaBar = null
     ): Karyawan {
-        $this->wajibAdmin($pelaku);
+        $this->wajibPengelolaKaryawan($pelaku);
 
         $nama = $this->namaValid($nama);
         $email = $this->emailValid($email);
         $jabatanBaru = $this->muatJabatan($kodeJabatan);
+        $this->wajibBolehKelolaJabatan($pelaku, $jabatanBaru->kode);
 
         try {
             return DB::transaction(function () use ($pelaku, $karyawan, $nama, $email, $jabatanBaru, $bisaKasir, $bisaBar): Karyawan {
@@ -130,6 +137,7 @@ class KaryawanService
                 }
 
                 $kodeJabatanLama = (string) ($terkunci->jabatan?->kode ?? '');
+                $this->wajibBolehKelolaJabatan($pelaku, $kodeJabatanLama);
                 $jabatanBerubah = (int) $terkunci->jabatan_id !== (int) $jabatanBaru->id;
 
                 if ($jabatanBerubah) {
@@ -159,15 +167,21 @@ class KaryawanService
                     'jabatan_kode' => $kodeJabatanLama,
                 ];
 
+                $emailBerubah = mb_strtolower((string) $terkunci->email) !== mb_strtolower($email);
+
                 $terkunci->fill([
                     'nama' => $nama,
                     'email' => $email,
                 ]);
-                $terkunci->forceFill([
+                $forceData = [
                     'jabatan_id' => $jabatanBaru->id,
                     'bisa_kasir' => $bisaKasir !== null ? $bisaKasir : (bool) $terkunci->bisa_kasir,
                     'bisa_bar' => $bisaBar !== null ? $bisaBar : (bool) $terkunci->bisa_bar,
-                ])->save();
+                ];
+                if ($emailBerubah) {
+                    $forceData['google_id'] = null;
+                }
+                $terkunci->forceFill($forceData)->save();
 
                 $sesudah = [
                     'nama' => $terkunci->nama,
@@ -189,11 +203,11 @@ class KaryawanService
 
     public function aturKataSandi(Karyawan $pelaku, Karyawan $karyawan, string $sandi): Karyawan
     {
-        $this->wajibAdmin($pelaku);
+        $this->wajibPengelolaKaryawan($pelaku);
         $this->validasiSandi($sandi);
 
         return DB::transaction(function () use ($pelaku, $karyawan, $sandi): Karyawan {
-            $terkunci = Karyawan::query()->whereKey($karyawan->getKey())->lockForUpdate()->first();
+            $terkunci = Karyawan::query()->with('jabatan')->whereKey($karyawan->getKey())->lockForUpdate()->first();
 
             if ($terkunci === null) {
                 throw new AturanBisnisException(
@@ -201,6 +215,8 @@ class KaryawanService
                     'Karyawan tidak ditemukan.'
                 );
             }
+
+            $this->wajibBolehKelolaJabatan($pelaku, (string) ($terkunci->jabatan?->kode ?? ''));
 
             // Isi dengan teks biasa karena cast 'password' => 'hashed' pada model Karyawan akan meng-hash-nya.
             $terkunci->forceFill([
@@ -216,7 +232,9 @@ class KaryawanService
 
     public function aturPin(Karyawan $pelaku, Karyawan $karyawan, string $pin): void
     {
-        $this->wajibAdmin($pelaku);
+        $this->wajibPengelolaKaryawan($pelaku);
+        $karyawan->loadMissing('jabatan');
+        $this->wajibBolehKelolaJabatan($pelaku, (string) ($karyawan->jabatan?->kode ?? ''));
 
         // ASUMSI A-BARU-3: buka kunci PIN sekaligus atur PIN baru dilakukan lewat PinService::atur
         // yang sudah mengosongkan pin_attempts & pin_locked_until serta mencatat audit 'pin.atur' sendiri.
@@ -225,7 +243,7 @@ class KaryawanService
 
     public function nonaktifkan(Karyawan $pelaku, Karyawan $karyawan): Karyawan
     {
-        $this->wajibAdmin($pelaku);
+        $this->wajibPengelolaKaryawan($pelaku);
 
         return DB::transaction(function () use ($pelaku, $karyawan): Karyawan {
             // Kunci gabungan baris target dan semua admin aktif dalam SATU kueri berurutan ID naik
@@ -240,6 +258,8 @@ class KaryawanService
                     'Karyawan tidak ditemukan.'
                 );
             }
+
+            $this->wajibBolehKelolaJabatan($pelaku, (string) ($terkunci->jabatan?->kode ?? ''));
 
             if (! $terkunci->is_active) {
                 throw new AturanBisnisException(
@@ -285,7 +305,7 @@ class KaryawanService
 
     public function aktifkan(Karyawan $pelaku, Karyawan $karyawan): Karyawan
     {
-        $this->wajibAdmin($pelaku);
+        $this->wajibPengelolaKaryawan($pelaku);
 
         return DB::transaction(function () use ($pelaku, $karyawan): Karyawan {
             $terkunci = Karyawan::query()
@@ -300,6 +320,8 @@ class KaryawanService
                     'Karyawan tidak ditemukan.'
                 );
             }
+
+            $this->wajibBolehKelolaJabatan($pelaku, (string) ($terkunci->jabatan?->kode ?? ''));
 
             if ($terkunci->is_active) {
                 throw new AturanBisnisException(
@@ -380,7 +402,7 @@ class KaryawanService
         }
     }
 
-    private function wajibAdmin(Karyawan $pelaku): void
+    private function wajibPengelolaKaryawan(Karyawan $pelaku): void
     {
         if (! $pelaku->is_active) {
             throw new AturanBisnisException(
@@ -389,10 +411,24 @@ class KaryawanService
             );
         }
 
-        if (! $pelaku->punyaPeran(Jabatan::KODE_ADMIN)) {
+        if (! $pelaku->punyaPeran(Jabatan::KODE_ADMIN, Jabatan::KODE_MANAJER)) {
             throw new AturanBisnisException(
                 AturanBisnisException::PERAN_TIDAK_SESUAI,
-                'Hanya admin yang boleh mengelola data karyawan.'
+                'Hanya admin atau manajer yang boleh mengelola data karyawan.'
+            );
+        }
+    }
+
+    private function wajibBolehKelolaJabatan(Karyawan $pelaku, string $kodeJabatan): void
+    {
+        if ($pelaku->punyaPeran(Jabatan::KODE_ADMIN)) {
+            return;
+        }
+
+        if (! in_array($kodeJabatan, self::JABATAN_KELOLA_MANAJER, true)) {
+            throw new AturanBisnisException(
+                AturanBisnisException::PERAN_TIDAK_SESUAI,
+                'Manajer hanya boleh mengelola karyawan berjabatan kasir atau barista.'
             );
         }
     }

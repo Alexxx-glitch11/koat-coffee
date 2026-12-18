@@ -35,7 +35,7 @@ class AntreanController extends Controller
     {
         // Urutan FIFO identik dengan AntreanService::klaimDalamTransaksi: dikonfirmasi_at, lalu id.
         // Pesanan multi-batch tetap tampil di antrean menunggu selama masih ada batch yang belum diklaim.
-        $antreanFifo = Pesanan::with(['detail.menu'])
+        $antreanFifo = Pesanan::with(['detail.menu' => fn ($q) => $q->withTrashed()])
             ->where(function ($q): void {
                 $q->where('status', Pesanan::STATUS_ANTRE)
                     ->orWhere(function ($m): void {
@@ -57,7 +57,7 @@ class AntreanController extends Controller
             $p->id => $this->antrean->batchTersedia($p),
         ]);
 
-        $sedangDikerjakan = PengerjaanPesanan::with(['pesanan.detail.menu', 'barista'])
+        $sedangDikerjakan = PengerjaanPesanan::with(['pesanan.detail.menu' => fn ($q) => $q->withTrashed(), 'barista'])
             ->aktif()
             ->orderBy('waktu_mulai')
             ->orderBy('id')

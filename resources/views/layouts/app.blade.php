@@ -160,7 +160,19 @@
                                 </a>
                             @endif
 
-                            {{-- Menu Khusus Admin: Shift & Jadwal, Karyawan, Menu, dan Audit Sejawat --}}
+                            {{-- Menu Admin & Manajer: Kelola Karyawan (Manajer terbatas Kasir & Barista) --}}
+                            @if (auth()->user()->punyaPeran('admin', 'manajer'))
+                                <a href="{{ route('admin.karyawan.index') }}"
+                                   title="{{ __('Karyawan') }}"
+                                   class="flex items-center gap-3 rounded-[26px] px-3.5 py-2.5 text-sm font-semibold transition {{ request()->routeIs('admin.karyawan.*') ? 'bg-[#ff820c] text-white shadow-[0_4px_12px_rgba(255,130,12,0.3)]' : 'text-[#343233] hover:bg-[#fff0e6] hover:text-[#b84b0a]' }}">
+                                    <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                    <span x-show="sidebarBuka" x-transition class="truncate">{{ __('Karyawan') }}</span>
+                                </a>
+                            @endif
+
+                            {{-- Menu Khusus Admin: Shift & Jadwal, Menu, dan Audit Sejawat --}}
                             @if (auth()->user()->punyaPeran('admin'))
                                 <a href="{{ route('admin.jadwal.index') }}"
                                    title="{{ __('Shift & Jadwal') }}"
@@ -169,14 +181,6 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                     </svg>
                                     <span x-show="sidebarBuka" x-transition class="truncate">{{ __('Shift & Jadwal') }}</span>
-                                </a>
-                                <a href="{{ route('admin.karyawan.index') }}"
-                                   title="{{ __('Karyawan') }}"
-                                   class="flex items-center gap-3 rounded-[26px] px-3.5 py-2.5 text-sm font-semibold transition {{ request()->routeIs('admin.karyawan.*') ? 'bg-[#ff820c] text-white shadow-[0_4px_12px_rgba(255,130,12,0.3)]' : 'text-[#343233] hover:bg-[#fff0e6] hover:text-[#b84b0a]' }}">
-                                    <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    </svg>
-                                    <span x-show="sidebarBuka" x-transition class="truncate">{{ __('Karyawan') }}</span>
                                 </a>
                                 <a href="{{ route('admin.menu.index') }}"
                                    title="{{ __('Menu') }}"
@@ -317,8 +321,8 @@
                 @endif
 
                 {{-- Floating Pill Top Bar Header --}}
-                <header class="sticky top-0 z-30 px-4 md:px-7 pt-4 pb-2">
-                    <div class="mx-auto max-w-6xl rounded-[42px] bg-[#fffdfb] px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_6px_20px_rgba(239,216,199,0.55)] border border-[#f5e7dc]">
+                <header class="sticky top-0 z-30 px-3 sm:px-4 md:px-7 pt-3 sm:pt-4 pb-2 min-w-0">
+                    <div class="mx-auto max-w-6xl min-w-0 w-full rounded-[42px] bg-[#fffdfb] px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3 shadow-[0_6px_20px_rgba(239,216,199,0.55)] border border-[#f5e7dc]">
                         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                             {{-- Tombol Toggle Sidebar Mobile --}}
                             <button type="button"
@@ -361,13 +365,13 @@
 
                             <div class="hidden xl:block h-5 w-px bg-[#e8d8cc]"></div>
 
-                            <div class="flex items-center gap-2.5 bg-[#fff9f4] border border-[#f5e7dc] rounded-full px-3 py-1">
-                                <span class="flex items-center justify-center w-7 h-7 rounded-full bg-[#ff820c] text-xs font-extrabold text-white">
+                            <div class="flex items-center gap-2 bg-[#fff9f4] border border-[#f5e7dc] rounded-full px-2.5 sm:px-3 py-1 min-w-0">
+                                <span class="flex items-center justify-center w-7 h-7 shrink-0 rounded-full bg-[#ff820c] text-xs font-extrabold text-white">
                                     {{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}
                                 </span>
-                                <div class="text-left text-xs pr-1">
-                                    <strong class="text-[#4d3023] font-bold block leading-none">{{ auth()->user()->nama }}</strong>
-                                    <span class="text-[10px] text-[#f56a00] font-bold uppercase tracking-wider">{{ auth()->user()->jabatan?->nama }}</span>
+                                <div class="text-left text-xs pr-0.5 sm:pr-1 min-w-0">
+                                    <strong class="text-[#4d3023] font-bold block leading-none max-w-[96px] sm:max-w-none truncate">{{ auth()->user()->nama }}</strong>
+                                    <span class="text-[10px] text-[#f56a00] font-bold uppercase tracking-wider block max-w-[96px] sm:max-w-none truncate">{{ auth()->user()->jabatan?->nama }}</span>
                                 </div>
                             </div>
                         </div>
@@ -375,8 +379,8 @@
                 </header>
 
                 {{-- Main Content Area --}}
-                <main class="flex-1 px-4 pb-8 pt-3 md:px-7">
-                    <div class="mx-auto max-w-6xl">
+                <main class="flex-1 min-w-0 px-3 sm:px-4 pb-8 pt-3 md:px-7">
+                    <div class="mx-auto max-w-6xl min-w-0 w-full">
                         <x-pesan-kilat />
                         @yield('isi')
                     </div>

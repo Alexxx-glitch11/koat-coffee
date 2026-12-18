@@ -137,6 +137,21 @@
                     </div>
                 </form>
 
+                {{-- Masuk dengan Google (Whitelist Email Terdaftar) --}}
+                <div class="mt-2.5">
+                    <a href="{{ route('auth.google.redirect') }}"
+                       class="flex w-full items-center justify-center gap-2.5 rounded-[33px] border-[1.5px] border-[#dddddc] bg-white py-2.5 text-sm font-bold text-[#4b2716] transition hover:border-[#ff7900] hover:bg-[#fff0e6] focus:outline-none focus:ring-2 focus:ring-[#ff7900]/30">
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.08.73-2.46 1.16-4.23 1.16-3.25 0-6.01-2.2-7-5.15H1.01v3.14C3.03 21.14 7.19 24 12 24z"/>
+                            <path fill="#FBBC05" d="M5 14c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.14H1.01C.37 7.42 0 8.86 0 11.64s.37 4.22 1.01 5.5L5 14z"/>
+                            <path fill="#EA4335" d="M12 4.49c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07.88 15.29 0 12 0 7.19 0 3.03 2.86 1.01 7.14L5 10.28c.99-2.95 3.75-5.79 7-5.79z"/>
+                        </svg>
+                        <span>{{ __('Masuk dengan Google') }}</span>
+                    </a>
+                    <p class="mt-1.5 text-center text-[10px] text-[#85888c]">{{ __('Hanya akun Google yang telah didaftarkan Admin atau Manajer.') }}</p>
+                </div>
+
                 {{-- Pemisah & Akses Cepat Layar Kiosk --}}
                 <div class="mt-4">
                     <div class="flex items-center gap-3">

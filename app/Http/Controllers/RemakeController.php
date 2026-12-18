@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CatatRemakeRequest;
-use App\Models\Karyawan;
 use App\Models\PengerjaanPesanan;
 use App\Models\Pesanan;
+use App\Services\KasirOperatorService;
 use App\Services\RemakeService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -18,11 +19,13 @@ use Illuminate\View\View;
  */
 class RemakeController extends Controller
 {
-    public function __construct(private readonly RemakeService $remake)
-    {
+    public function __construct(
+        private readonly RemakeService $remake,
+        private readonly KasirOperatorService $operator,
+    ) {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $batasMenit = max(1, (int) config('koat.remake.batas_menit'));
         $batasWaktu = now()->subMinutes($batasMenit);
@@ -59,15 +62,13 @@ class RemakeController extends Controller
         return view('remake.index', [
             'pesananSelesai' => $pesananSelesai,
             'batasMenit' => $batasMenit,
+            'operatorAktif' => $this->operator->operatorAktif($request),
         ]);
     }
 
     public function catat(CatatRemakeRequest $request, Pesanan $pesanan): RedirectResponse
     {
-        $pelaku = $request->user();
-        if (! $pelaku instanceof Karyawan) {
-            abort(403, 'Anda tidak memiliki akses ke halaman ini.');
-        }
+        $pelaku = $this->operator->operatorAktif($request);
 
         $this->remake->catat($pesanan, $pelaku, (string) $request->validated('alasan'));
 

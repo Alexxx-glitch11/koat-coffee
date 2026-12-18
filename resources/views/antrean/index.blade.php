@@ -78,16 +78,23 @@
 
                 <div class="space-y-3">
                     @forelse ($antreanFifo as $idx => $p)
+                        @php
+                            $batchBerikut = (int) ($batchBerikutPerPesanan[$p->id] ?? 1);
+                            $jumlahItemBatchBerikut = ($p->total_batch ?? 1) > 1 && $p->remake_at === null
+                                ? $p->jumlahItemUntukBatch($batchBerikut)
+                                : null;
+                            $rincianBatchBerikut = $p->rincianItemUntukBatch($batchBerikut, $p->remake_at !== null);
+                        @endphp
                         <article class="rounded-2xl border p-4 transition {{ $idx === 0 ? 'border-[#ff7900] bg-[#fff9f4] shadow-sm' : 'border-[#efe3da] bg-white' }}">
-                            <header class="flex items-center justify-between">
-                                <div class="flex items-center gap-2">
+                            <header class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-2 flex-wrap">
                                     <span class="rounded-full px-2.5 py-0.5 text-xs font-mono font-extrabold {{ $idx === 0 ? 'bg-[#ff7900] text-white' : 'bg-[#fde8d7] text-[#b84b0a]' }}">
                                         #{{ $idx + 1 }}
                                     </span>
                                     <strong class="font-mono text-sm font-extrabold text-[#4d3023]">{{ $p->kode }}</strong>
-                                    @if (($p->total_batch ?? 1) > 1 && isset($batchBerikutPerPesanan[$p->id]))
+                                    @if (($p->total_batch ?? 1) > 1 && isset($batchBerikutPerPesanan[$p->id]) && $p->remake_at === null)
                                         <span class="rounded-full bg-[#4d3023] px-2 py-0.5 text-[10px] font-bold text-white">
-                                            Batch {{ $batchBerikutPerPesanan[$p->id] }}/{{ $p->total_batch }}
+                                            Batch {{ $batchBerikut }}/{{ $p->total_batch }}@if ($jumlahItemBatchBerikut) &middot; {{ $jumlahItemBatchBerikut }} item @endif
                                         </span>
                                     @endif
                                 </div>
@@ -107,11 +114,11 @@
                             @endif
 
                             <ul class="mt-2.5 divide-y divide-[#f0e2d6] text-xs text-[#4d3023]">
-                                @foreach ($p->detail as $d)
+                                @foreach ($rincianBatchBerikut as $item)
                                     <li class="py-1.5">
-                                        <strong class="text-[#ff7900]">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}
-                                        @if ($d->catatan)
-                                            <span class="text-[#85868a] italic">({{ $d->catatan }})</span>
+                                        <strong class="text-[#ff7900]">{{ $item['jumlah'] }} &times;</strong> {{ $item['nama'] }}
+                                        @if ($item['catatan'])
+                                            <span class="text-[#85868a] italic">({{ $item['catatan'] }})</span>
                                         @endif
                                     </li>
                                 @endforeach
@@ -156,9 +163,19 @@
                                 <p class="text-xs font-bold text-[#4d3023]">{{ __('Meja') }} {{ $p->pesanan->nomor_meja }}</p>
                             @endif
 
+                            @php
+                                $rincianSedangDikerjakan = $p->pesanan
+                                    ? $p->pesanan->rincianItemUntukBatch((int) ($p->batch_ke ?? 1), $p->remake_dari_id !== null)
+                                    : [];
+                            @endphp
                             <ul class="mt-2 text-xs text-[#4d3023]">
-                                @foreach ($p->pesanan?->detail ?? [] as $d)
-                                    <li><strong class="text-emerald-700">{{ $d->jumlah }} &times;</strong> {{ $d->menu?->nama }}</li>
+                                @foreach ($rincianSedangDikerjakan as $item)
+                                    <li>
+                                        <strong class="text-emerald-700">{{ $item['jumlah'] }} &times;</strong> {{ $item['nama'] }}
+                                        @if ($item['catatan'])
+                                            <span class="text-[#85868a] italic">({{ $item['catatan'] }})</span>
+                                        @endif
+                                    </li>
                                 @endforeach
                             </ul>
 

@@ -473,5 +473,16 @@
     "Void Belum Dikategorikan": "Uncategorized Voids",
     "Void Belum Dikategorikan (:jumlah)": "Uncategorized Voids (:jumlah)",
     "Void oleh:": "Voided by:",
-    "Void Sudah Dikategorikan": "Categorized Voids"
+    "Void Sudah Dikategorikan": "Categorized Voids",
+    "Akun Google Anda belum terdaftar atau tidak aktif. Hubungi Admin atau Manajer.": "Your Google account is not registered or is inactive. Contact Admin or Manager.",
+    "Akun Google Anda tidak cocok dengan akun yang tertaut. Hubungi Admin atau Manajer.": "Your Google account does not match the linked account. Contact Admin or Manager.",
+    "Akun Google tidak memberikan alamat email yang valid.": "The Google account did not provide a valid email address.",
+    "Dikelola Admin": "Managed by Admin",
+    "Email Google belum terverifikasi.": "Google email is not verified.",
+    "Email yang didaftarkan dapat langsung digunakan untuk Masuk dengan Google.": "Registered emails can immediately be used to Sign in with Google.",
+    "Gagal masuk dengan Google. Silakan coba lagi.": "Failed to sign in with Google. Please try again.",
+    "Google tertaut": "Google linked",
+    "Hanya akun Google yang telah didaftarkan Admin atau Manajer.": "Only Google accounts registered by Admin or Manager.",
+    "Login Google belum dikonfigurasi oleh administrator.": "Google sign-in has not been configured by the administrator.",
+    "Masuk dengan Google": "Sign in with Google"
 }

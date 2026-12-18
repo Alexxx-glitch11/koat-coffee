@@ -473,5 +473,16 @@
     "Void Belum Dikategorikan": "未分類の取消",
     "Void Belum Dikategorikan (:jumlah)": "未分類の取消 (:jumlah)",
     "Void oleh:": "取消者:",
-    "Void Sudah Dikategorikan": "分類済みの取消"
+    "Void Sudah Dikategorikan": "分類済みの取消",
+    "Akun Google Anda belum terdaftar atau tidak aktif. Hubungi Admin atau Manajer.": "このGoogleアカウントは未登録または無効です。管理者・マネージャーにお問い合わせください。",
+    "Akun Google Anda tidak cocok dengan akun yang tertaut. Hubungi Admin atau Manajer.": "リンクされたGoogleアカウントと一致しません。管理者・マネージャーにお問い合わせください。",
+    "Akun Google tidak memberikan alamat email yang valid.": "Googleアカウントから有効なメールアドレスを取得できませんでした。",
+    "Dikelola Admin": "管理者管理",
+    "Email Google belum terverifikasi.": "Googleメールアドレスが確認されていません。",
+    "Email yang didaftarkan dapat langsung digunakan untuk Masuk dengan Google.": "登録されたメールアドレスはGoogleログインにすぐ使用できます。",
+    "Gagal masuk dengan Google. Silakan coba lagi.": "Googleログインに失敗しました。もう一度お試しください。",
+    "Google tertaut": "Google連携済み",
+    "Hanya akun Google yang telah didaftarkan Admin atau Manajer.": "管理者またはマネージャーが登録したGoogleアカウントのみ利用できます。",
+    "Login Google belum dikonfigurasi oleh administrator.": "Googleログインは管理者によって設定されていません。",
+    "Masuk dengan Google": "Googleでログイン"
 }

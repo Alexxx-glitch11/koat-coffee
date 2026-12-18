@@ -45,29 +45,32 @@ class AdminDataIndukUiTest extends TestCase
         $this->get(route('admin.menu.index'))->assertRedirect('/login');
         $this->post(route('admin.menu.buat'), [])->assertRedirect('/login');
 
-        // Manajer, kasir, dan barista ditolak 403 pada semua rute GET dan POST admin/karyawan serta admin/menu (M2).
-        foreach ([$manajer, $kasir, $barista] as $stafNonAdmin) {
-            $this->actingAs($stafNonAdmin)->get(route('admin.karyawan.index'))->assertForbidden();
-            $this->actingAs($stafNonAdmin)->post(route('admin.karyawan.buat'), [
+        // Kasir dan barista ditolak 403 pada semua rute admin/karyawan serta admin/menu (M2).
+        foreach ([$kasir, $barista] as $stafNonPengelola) {
+            $this->actingAs($stafNonPengelola)->get(route('admin.karyawan.index'))->assertForbidden();
+            $this->actingAs($stafNonPengelola)->post(route('admin.karyawan.buat'), [
                 'nama' => 'Coba',
                 'email' => 'coba@koat.local',
                 'jabatan_kode' => Jabatan::KODE_BARISTA,
                 'password' => 'sandi-aman-123',
             ])->assertForbidden();
-            $this->actingAs($stafNonAdmin)->post(route('admin.karyawan.ubah', $target), [
+            $this->actingAs($stafNonPengelola)->post(route('admin.karyawan.ubah', $target), [
                 'nama' => 'Coba',
                 'email' => $target->email,
                 'jabatan_kode' => Jabatan::KODE_BARISTA,
             ])->assertForbidden();
-            $this->actingAs($stafNonAdmin)->post(route('admin.karyawan.sandi', $target), [
+            $this->actingAs($stafNonPengelola)->post(route('admin.karyawan.sandi', $target), [
                 'password' => 'sandi-aman-123',
             ])->assertForbidden();
-            $this->actingAs($stafNonAdmin)->post(route('admin.karyawan.pin', $target), [
+            $this->actingAs($stafNonPengelola)->post(route('admin.karyawan.pin', $target), [
                 'pin' => '123456',
             ])->assertForbidden();
-            $this->actingAs($stafNonAdmin)->post(route('admin.karyawan.nonaktifkan', $target))->assertForbidden();
-            $this->actingAs($stafNonAdmin)->post(route('admin.karyawan.aktifkan', $target))->assertForbidden();
+            $this->actingAs($stafNonPengelola)->post(route('admin.karyawan.nonaktifkan', $target))->assertForbidden();
+            $this->actingAs($stafNonPengelola)->post(route('admin.karyawan.aktifkan', $target))->assertForbidden();
+        }
 
+        // Manajer, kasir, dan barista tetap ditolak 403 pada semua rute admin/menu.
+        foreach ([$manajer, $kasir, $barista] as $stafNonAdmin) {
             $this->actingAs($stafNonAdmin)->get(route('admin.menu.index'))->assertForbidden();
             $this->actingAs($stafNonAdmin)->post(route('admin.menu.buat'), [
                 'nama' => 'Menu Coba',
@@ -85,7 +88,24 @@ class AdminDataIndukUiTest extends TestCase
             $this->actingAs($stafNonAdmin)->post(route('admin.menu.hapus', $menu))->assertForbidden();
         }
 
-        // Pemeriksaan tautan navigasi berdasarkan URL rute (R11-4): hanya tampil untuk admin.
+        // Manajer boleh mengakses admin/karyawan untuk kasir & barista, namun ditolak menyentuh Admin/Manajer.
+        $this->actingAs($manajer)->get(route('admin.karyawan.index'))->assertOk();
+        $this->actingAs($manajer)->postJson(route('admin.karyawan.buat'), [
+            'nama' => 'Coba Admin',
+            'email' => 'coba.admin@koat.local',
+            'jabatan_kode' => Jabatan::KODE_ADMIN,
+            'password' => 'sandi-aman-123',
+        ])->assertForbidden();
+        $this->actingAs($manajer)->postJson(route('admin.karyawan.nonaktifkan', $admin))->assertForbidden();
+        $this->actingAs($manajer)->post(route('admin.karyawan.buat'), [
+            'nama' => 'Barista Dari Manajer',
+            'email' => 'barista.manajer@gmail.com',
+            'jabatan_kode' => Jabatan::KODE_BARISTA,
+            'password' => 'sandi-aman-123',
+        ])->assertRedirect(route('admin.karyawan.index'));
+        $this->assertDatabaseHas('karyawan', ['email' => 'barista.manajer@gmail.com']);
+
+        // Pemeriksaan tautan navigasi berdasarkan URL rute (R11-4): menu tetap khusus admin, karyawan tampil untuk admin & manajer.
         $urlKaryawan = route('admin.karyawan.index');
         $urlMenu = route('admin.menu.index');
 
@@ -96,7 +116,7 @@ class AdminDataIndukUiTest extends TestCase
 
         $this->actingAs($manajer)->get('/beranda')
             ->assertOk()
-            ->assertDontSee($urlKaryawan, false)
+            ->assertSee($urlKaryawan, false)
             ->assertDontSee($urlMenu, false);
 
         $this->actingAs($kasir)->get('/beranda')

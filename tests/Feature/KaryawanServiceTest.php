@@ -37,13 +37,13 @@ class KaryawanServiceTest extends TestCase
         $this->pinService = $this->app->make(PinService::class);
     }
 
-    public function test_semua_aksi_menolak_pelaku_bukan_admin_dan_pelaku_nonaktif(): void
+    public function test_semua_aksi_menolak_pelaku_bukan_pengelola_dan_pelaku_nonaktif(): void
     {
         $adminAktif = $this->buatKaryawan(Jabatan::KODE_ADMIN);
         $targetAktif = $this->buatKaryawan(Jabatan::KODE_BARISTA);
         $targetNonaktif = $this->buatKaryawan(Jabatan::KODE_BARISTA, ['is_active' => false]);
 
-        foreach ([Jabatan::KODE_KASIR, Jabatan::KODE_MANAJER, Jabatan::KODE_BARISTA] as $peranSalah) {
+        foreach ([Jabatan::KODE_KASIR, Jabatan::KODE_BARISTA] as $peranSalah) {
             $pelakuSalah = $this->buatKaryawan($peranSalah);
 
             $this->harapkanAturanBisnis(
@@ -72,34 +72,95 @@ class KaryawanServiceTest extends TestCase
             );
         }
 
-        $adminNonaktif = $this->buatKaryawan(Jabatan::KODE_ADMIN, ['is_active' => false]);
-
-        $this->harapkanAturanBisnis(
-            AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
-            fn () => $this->service->buat($adminNonaktif, 'Baru', 'baru@uji.test', Jabatan::KODE_BARISTA, 'sandi-aman-123')
-        );
-        $this->harapkanAturanBisnis(
-            AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
-            fn () => $this->service->ubah($adminNonaktif, $targetAktif, 'Ubah', $targetAktif->email, Jabatan::KODE_BARISTA)
-        );
-        $this->harapkanAturanBisnis(
-            AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
-            fn () => $this->service->aturKataSandi($adminNonaktif, $targetAktif, 'sandi-baru-123')
-        );
-        $this->harapkanAturanBisnis(
-            AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
-            fn () => $this->service->aturPin($adminNonaktif, $targetAktif, '123456')
-        );
-        $this->harapkanAturanBisnis(
-            AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
-            fn () => $this->service->nonaktifkan($adminNonaktif, $targetAktif)
-        );
-        $this->harapkanAturanBisnis(
-            AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
-            fn () => $this->service->aktifkan($adminNonaktif, $targetNonaktif)
-        );
+        foreach ([$this->buatKaryawan(Jabatan::KODE_ADMIN, ['is_active' => false]), $this->buatKaryawan(Jabatan::KODE_MANAJER, ['is_active' => false])] as $pengelolaNonaktif) {
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                fn () => $this->service->buat($pengelolaNonaktif, 'Baru', 'baru@uji.test', Jabatan::KODE_BARISTA, 'sandi-aman-123')
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                fn () => $this->service->ubah($pengelolaNonaktif, $targetAktif, 'Ubah', $targetAktif->email, Jabatan::KODE_BARISTA)
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                fn () => $this->service->aturKataSandi($pengelolaNonaktif, $targetAktif, 'sandi-baru-123')
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                fn () => $this->service->aturPin($pengelolaNonaktif, $targetAktif, '123456')
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                fn () => $this->service->nonaktifkan($pengelolaNonaktif, $targetAktif)
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::KARYAWAN_TIDAK_AKTIF,
+                fn () => $this->service->aktifkan($pengelolaNonaktif, $targetNonaktif)
+            );
+        }
 
         $this->assertTrue($adminAktif->is_active);
+    }
+
+    public function test_manajer_hanya_boleh_mengelola_kasir_dan_barista(): void
+    {
+        $manajer = $this->buatKaryawan(Jabatan::KODE_MANAJER);
+        $adminLain = $this->buatKaryawan(Jabatan::KODE_ADMIN);
+        $manajerLain = $this->buatKaryawan(Jabatan::KODE_MANAJER);
+        $manajerNonaktif = $this->buatKaryawan(Jabatan::KODE_MANAJER, ['is_active' => false]);
+
+        // Manajer boleh membuat, mengubah, atur sandi/PIN, menonaktifkan, dan mengaktifkan Barista & Kasir.
+        $barista = $this->service->buat($manajer, 'Budi Barista', 'budi.barista@gmail.com', Jabatan::KODE_BARISTA, 'SandiBudi#2026');
+        $this->assertTrue($barista->punyaPeran(Jabatan::KODE_BARISTA));
+
+        $diubah = $this->service->ubah($manajer, $barista, 'Budi Kasir', 'budi.kasir@gmail.com', Jabatan::KODE_KASIR, false, true);
+        $this->assertTrue($diubah->punyaPeran(Jabatan::KODE_KASIR));
+        $this->assertTrue($diubah->bisa_bar);
+
+        $this->service->aturKataSandi($manajer, $diubah, 'SandiBudiBaru#2026');
+        $this->service->aturPin($manajer, $diubah, '654321');
+        $this->assertTrue($this->pinService->verifikasi($diubah->fresh(), '654321'));
+
+        $nonaktif = $this->service->nonaktifkan($manajer, $diubah->fresh());
+        $this->assertFalse($nonaktif->is_active);
+        $aktif = $this->service->aktifkan($manajer, $nonaktif);
+        $this->assertTrue($aktif->is_active);
+
+        // Manajer ditolak menyentuh Admin maupun sesama Manajer, serta tidak boleh mempromosikan Kasir/Barista ke Admin/Manajer.
+        foreach ([Jabatan::KODE_ADMIN, Jabatan::KODE_MANAJER] as $jabatanTerlarang) {
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::PERAN_TIDAK_SESUAI,
+                fn () => $this->service->buat($manajer, 'Ilegal', "ilegal.{$jabatanTerlarang}@gmail.com", $jabatanTerlarang, 'SandiIlegal#2026')
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::PERAN_TIDAK_SESUAI,
+                fn () => $this->service->ubah($manajer, $aktif->fresh(), $aktif->nama, $aktif->email, $jabatanTerlarang)
+            );
+        }
+
+        foreach ([$adminLain, $manajerLain] as $targetTerlarang) {
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::PERAN_TIDAK_SESUAI,
+                fn () => $this->service->ubah($manajer, $targetTerlarang, 'Ubah', $targetTerlarang->email, Jabatan::KODE_BARISTA)
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::PERAN_TIDAK_SESUAI,
+                fn () => $this->service->aturKataSandi($manajer, $targetTerlarang, 'SandiBaru#2026')
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::PERAN_TIDAK_SESUAI,
+                fn () => $this->service->aturPin($manajer, $targetTerlarang, '123456')
+            );
+            $this->harapkanAturanBisnis(
+                AturanBisnisException::PERAN_TIDAK_SESUAI,
+                fn () => $this->service->nonaktifkan($manajer, $targetTerlarang)
+            );
+        }
+
+        $this->harapkanAturanBisnis(
+            AturanBisnisException::PERAN_TIDAK_SESUAI,
+            fn () => $this->service->aktifkan($manajer, $manajerNonaktif)
+        );
     }
 
     public function test_buat_karyawan_berhasil_dan_menolak_email_ganda_atau_input_tidak_valid(): void

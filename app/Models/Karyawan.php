@@ -17,7 +17,7 @@ class Karyawan extends Authenticatable
     // (forceFill di service) agar mass assignment tidak bisa menaikkan jabatan atau mereset PIN.
     protected $fillable = ['nama', 'email', 'password'];
 
-    protected $hidden = ['password', 'pin_hash', 'remember_token'];
+    protected $hidden = ['password', 'pin_hash', 'google_id', 'remember_token'];
 
     protected function casts(): array
     {

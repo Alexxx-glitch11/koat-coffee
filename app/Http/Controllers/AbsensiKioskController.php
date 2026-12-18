@@ -92,11 +92,13 @@ class AbsensiKioskController extends Controller
         }
 
         $catatan = $this->absensi->pulang($karyawan->fresh(), $request->ip());
+        $jamPulang = $catatan->waktu_pulang?->format('H:i');
+        $infoJam = $jamPulang !== null ? " pukul {$jamPulang}" : '';
         $infoPulang = $catatan->pulang_awal ? ' (tercatat pulang awal)' : '';
 
         return redirect()->route('absen.index')->with(
             'sukses',
-            "Absen pulang berhasil untuk {$karyawan->nama}{$infoPulang}."
+            "Absen pulang berhasil untuk {$karyawan->nama}{$infoJam}{$infoPulang}."
         );
     }
 

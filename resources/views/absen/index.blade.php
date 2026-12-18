@@ -89,12 +89,26 @@
                 </div>
                 <div class="space-y-2 max-h-60 overflow-y-auto">
                     @forelse ($jadwalHariIni as $j)
-                        <div class="flex items-center justify-between rounded-2xl bg-[#fff9f4] p-2.5 text-xs border border-[#efe3da]">
-                            <div>
+                        <div class="flex items-center justify-between gap-2 rounded-2xl bg-[#fff9f4] p-2.5 text-xs border border-[#efe3da]">
+                            <div class="min-w-0">
                                 <strong class="text-[#4d3023] block">{{ $j->karyawan?->nama }}</strong>
-                                <span class="text-[#85868a] text-[11px] font-mono">
+                                <span class="text-[#85868a] text-[11px] font-mono block">
                                     {{ $j->tanggal?->format('d/m') }} &middot; {{ $j->shift?->nama }} ({{ substr($j->shift?->jam_mulai, 0, 5) }}-{{ substr($j->shift?->jam_selesai, 0, 5) }})
                                 </span>
+                                @if ($j->absensi)
+                                    <span class="mt-0.5 block text-[11px] font-mono text-[#85868a]">
+                                        {{ __('Masuk') }} {{ $j->absensi->waktu_masuk?->format('H:i') }}
+                                        &middot;
+                                        @if ($j->absensi->waktu_pulang)
+                                            <strong class="text-[#4d3023]">{{ __('Pulang') }} {{ $j->absensi->waktu_pulang->format('H:i') }}</strong>
+                                            @if ($j->absensi->pulang_awal)
+                                                <span class="text-amber-700 font-semibold">({{ __('Pulang Awal') }})</span>
+                                            @endif
+                                        @else
+                                            <span>{{ __('Belum pulang') }}</span>
+                                        @endif
+                                    </span>
+                                @endif
                             </div>
                             @php
                                 $statusColor = match($j->status) {
@@ -104,7 +118,7 @@
                                     default => 'bg-[#fde8d7] text-[#b84b0a]'
                                 };
                             @endphp
-                            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $statusColor }}">
+                            <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $statusColor }}">
                                 {{ __($j->status) }}
                             </span>
                         </div>

@@ -71,6 +71,21 @@
                                     <span class="rounded-full bg-[#fde8d7] px-3 py-0.5 text-[11px] font-extrabold uppercase text-[#b84b0a]">{{ __($j->status) }}</span>
                                 </div>
 
+                                @if ($j->absensi)
+                                    <div class="mt-2 text-xs font-mono text-[#85868a]">
+                                        {{ __('Masuk:') }} <strong class="text-[#4d3023]">{{ $j->absensi->waktu_masuk?->format('H:i') }}</strong>
+                                        &middot;
+                                        @if ($j->absensi->waktu_pulang)
+                                            {{ __('Pulang:') }} <strong class="text-[#4d3023]">{{ $j->absensi->waktu_pulang->format('H:i') }}</strong>
+                                            @if ($j->absensi->pulang_awal)
+                                                <span class="text-amber-700 font-semibold">({{ __('Pulang Awal') }})</span>
+                                            @endif
+                                        @else
+                                            <span>{{ __('Belum absen pulang') }}</span>
+                                        @endif
+                                    </div>
+                                @endif
+
                                 @if ($j->status === \App\Models\JadwalKerja::STATUS_DIJADWALKAN && ! $j->absensi)
                                     <div class="mt-3 grid gap-2.5 md:grid-cols-3 pt-3 border-t border-[#efe3da]">
                                         {{-- Ganti Shift --}}

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Pengelolaan data induk karyawan oleh admin (R11-4).
+ * Pengelolaan data induk karyawan oleh admin atau manajer (R11-4).
  *
  * Controller tipis: validasi bentuk input melalui Form Request, teruskan ke KaryawanService
  * dengan pelaku eksplisit $request->user(), dan biarkan AturanBisnisException dipetakan
@@ -26,18 +26,23 @@ class AdminKaryawanController extends Controller
     {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $daftarKaryawan = Karyawan::with('jabatan')
             ->orderByDesc('is_active')
             ->orderBy('nama')
             ->get();
 
-        $daftarJabatan = Jabatan::orderBy('id')->get();
+        $adalahAdmin = (bool) $request->user()?->punyaPeran(Jabatan::KODE_ADMIN);
+
+        $daftarJabatan = $adalahAdmin
+            ? Jabatan::orderBy('id')->get()
+            : Jabatan::whereIn('kode', KaryawanService::JABATAN_KELOLA_MANAJER)->orderBy('id')->get();
 
         return view('admin.karyawan.index', [
             'daftarKaryawan' => $daftarKaryawan,
             'daftarJabatan' => $daftarJabatan,
+            'adalahAdmin' => $adalahAdmin,
         ]);
     }
 

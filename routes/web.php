@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminMenuController;
 use App\Http\Controllers\AntreanController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\DashboardKinerjaController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\IzinPulangAwalController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KitchenController;
@@ -32,6 +33,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'form'])->name('login');
     // Pembatasan percobaan: 5 per menit per IP+email (bawaan throttle) melawan tebak kata sandi.
     Route::post('/login', [LoginController::class, 'masuk'])->middleware('throttle:5,1')->name('login.proses');
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:10,1')->name('auth.google.callback');
 });
 
 // Layar kiosk antrean bar bersama di PC kasir: pemilihan nama + PIN dilakukan per aksi di AntreanService.
@@ -75,6 +78,7 @@ Route::middleware('auth')->group(function () {
     // Otorisasi berlapis: middleware peran di sini, lalu pemeriksaan ulang di PesananService.
     Route::middleware('peran:kasir')->prefix('kasir')->name('kasir.')->group(function () {
         Route::get('/', [KasirController::class, 'index'])->name('index');
+        Route::post('/operator', [KasirController::class, 'gantiOperator'])->name('operator.ganti');
         Route::post('/pesanan', [KasirController::class, 'simpan'])->name('simpan');
         Route::get('/pesanan/{pesanan}/struk', [KasirController::class, 'struk'])->name('struk');
         Route::post('/pesanan/{pesanan}/void', [KasirController::class, 'void'])->name('void');
@@ -99,8 +103,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/absensi/{absensi}/koreksi-pulang', [AdminJadwalController::class, 'koreksiPulang'])->name('koreksi-pulang');
     });
 
-    // Pengelolaan data induk karyawan oleh admin (R11-4).
-    Route::middleware('peran:admin')->prefix('admin/karyawan')->name('admin.karyawan.')->group(function () {
+    // Pengelolaan data induk karyawan oleh admin atau manajer (manajer terbatas pada kasir & barista).
+    Route::middleware('peran:admin,manajer')->prefix('admin/karyawan')->name('admin.karyawan.')->group(function () {
         Route::get('/', [AdminKaryawanController::class, 'index'])->name('index');
         Route::post('/buat', [AdminKaryawanController::class, 'buat'])->name('buat');
         Route::post('/{karyawan}/ubah', [AdminKaryawanController::class, 'ubah'])->name('ubah');
